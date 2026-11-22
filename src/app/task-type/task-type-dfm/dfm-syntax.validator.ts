@@ -140,7 +140,7 @@ class DfmSyntaxParser {
   }
 
   private parseFact(): boolean {
-    const name = this.takeWord();
+    const name = this.takeName();
     if (name === null || !this.expect('{'))
       return false;
 
@@ -149,19 +149,18 @@ class DfmSyntaxParser {
       return false;
     this.factName = name;
     while (!this.accept('}')) {
-      if (this.accept('{') && (!this.takeWord() || !this.expect('}')))
+      if (this.accept('{') && (this.takeWord()?.toLowerCase() !== 'descriptive' || !this.expect('}')))
         return false;
       if (!this.takeWord())
         return false;
-      this.accept(';');
-      if (this.is('end'))
+      if (!this.expect(';'))
         return false;
     }
     return true;
   }
 
   private parseDimension(): boolean {
-    const name = this.takeWord();
+    const name = this.takeName();
     if (name === null || !this.expect('{'))
       return false;
 
@@ -190,7 +189,7 @@ class DfmSyntaxParser {
   // hierarchy Name { chain; chain; }: at least one chain, every chain starts with the level of the first chain
   // and that level is no reference
   private parseHierarchyDeclaration(): boolean {
-    const name = this.takeWord();
+    const name = this.takeName();
     if (name === null || !this.expect('{') || this.is('}'))
       return false;
 
@@ -225,8 +224,10 @@ class DfmSyntaxParser {
         marker = this.takeWord();
         if (!marker || !this.expect('}'))
           return null;
+        if (!['descriptive', 'shared', 'cross'].includes(marker.toLowerCase()))
+          return null;
       }
-      const name = this.takeWord();
+      const name = this.takeName();
       if (!name)
         return null;
       if (optionalLevel && !this.expect(')'))
@@ -304,7 +305,7 @@ class DfmSyntaxParser {
     this.position++;
     if (!this.accept('['))
       return `${opening === '=' ? 'MULTIPLE' : 'SIMPLE'}|`;
-    const label = this.takeWord();
+    const label = this.takeName();
     if (!label || !this.expect(']'))
       return null;
     if (opening === '=')
@@ -315,7 +316,7 @@ class DfmSyntaxParser {
   }
 
   private parseConnection(): boolean {
-    const fact = this.takeWord();
+    const fact = this.takeName();
     if (fact === null)
       return false;
     const optional = this.accept('(');
@@ -324,18 +325,23 @@ class DfmSyntaxParser {
       return false;
     let label = '';
     if (this.accept('[')) {
-      const text = this.takeWord();
+      const text = this.takeName();
       if (!text || !this.expect(']') || !this.expect(opening))
         return false;
       label = text;
     }
     if (optional && !this.expect(')'))
       return false;
-    const dimension = this.takeWord();
+    const dimension = this.takeName();
     if (dimension === null)
       return false;
     this.connections.push({fact, dimension, descriptor: `${opening}|${label}|${optional}`});
     return true;
+  }
+
+  // names are compared without regard to case, so they are kept in lower case
+  private takeName(): string | null {
+    return this.takeWord()?.toLowerCase() ?? null;
   }
 
   private takeWord(): string | null {

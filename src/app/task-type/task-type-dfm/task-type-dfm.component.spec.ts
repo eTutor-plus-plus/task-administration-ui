@@ -68,11 +68,11 @@ describe('TaskTypeDfmComponent', () => {
   it('should load evaluation criteria when editing a task', () => {
     component.formData = {
       checkNames: true,
-      solution: 'fact Sales { amount };',
+      solution: 'fact Sales { amount; };',
       evaluationCriteria: [{
         name: 'Revenue',
         points: 10,
-        subtree: 'fact Sales { amount };',
+        subtree: 'fact Sales { amount; };',
         partialSolution: true,
         allowIncorrectFactClass: false
       }]
@@ -82,14 +82,14 @@ describe('TaskTypeDfmComponent', () => {
     expect(component.evaluationCriteria.at(0).getRawValue()).toEqual({
       name: 'Revenue',
       points: 10,
-      subtree: 'fact Sales { amount };',
+          subtree: 'fact Sales { amount; };',
       partialSolution: true,
       allowIncorrectFactClass: false
     });
     expect(component.form.controls.evaluationCriteria.value).toEqual([{
       name: 'Revenue',
       points: 10,
-      subtree: 'fact Sales { amount };',
+          subtree: 'fact Sales { amount; };',
       partialSolution: true,
       allowIncorrectFactClass: false
     }]);
@@ -98,7 +98,7 @@ describe('TaskTypeDfmComponent', () => {
 
   it('should allow no evaluation criteria', () => {
     component.formData = {
-      solution: 'fact Sales { amount };',
+        solution: 'fact Sales { amount; };',
       evaluationCriteria: []
     };
 
@@ -108,11 +108,11 @@ describe('TaskTypeDfmComponent', () => {
 
   it('should reject invalid criteria point totals', () => {
     component.formData = {
-      solution: 'fact Sales { amount };',
+        solution: 'fact Sales { amount; };',
       evaluationCriteria: [{
         name: 'Revenue',
         points: 9,
-        subtree: 'fact Sales { amount };',
+        subtree: 'fact Sales { amount; };',
         partialSolution: false,
         allowIncorrectFactClass: false
       }]
@@ -127,7 +127,7 @@ describe('TaskTypeDfmComponent', () => {
 
   it('should validate DFM syntax and the solution length', () => {
     component.form.controls.solution.setValue(
-      'fact Sales { amount }; dimension Calendar { Year - Month }; Sales - Calendar;'
+      'fact Sales { amount; }; dimension Calendar { Year - Month }; Sales - Calendar;'
     );
     expect(component.form.controls.solution.valid).toBe(true);
 
@@ -138,7 +138,7 @@ describe('TaskTypeDfmComponent', () => {
     expect(component.form.controls.solution.hasError('maxlength')).toBe(true);
 
     component.formData = {
-      solution: 'fact Sales { amount };',
+      solution: 'fact Sales { amount; };',
       evaluationCriteria: [{
         name: 'Revenue',
         points: 10,
@@ -161,7 +161,7 @@ describe('TaskTypeDfmComponent', () => {
     expect(component.form.controls.solution.valid).toBe(true);
 
     component.formData = {
-      solution: 'fact Sales { amount };',
+      solution: 'fact Sales { amount; };',
       evaluationCriteria: [{
         name: 'Hierarchy',
         points: 10,
@@ -175,7 +175,7 @@ describe('TaskTypeDfmComponent', () => {
 
   it('should reject whitespace-only criterion names and submodels', () => {
     component.formData = {
-      solution: 'fact Sales { amount };',
+      solution: 'fact Sales { amount; };',
       evaluationCriteria: [{
         name: '   ',
         points: 10,

@@ -350,9 +350,44 @@
     "valid": false
   },
   {
-    "name": "multiple connection to differently cased level",
+    "name": "multiple recursive connection to differently cased level",
     "dfm": "dimension d { x =[role]= X; };",
+    "valid": false
+  },
+  {
+    "name": "fact connection with differently cased names",
+    "dfm": "fact Sales { x; };\ndimension Time { t; };\nSALES - time;\n",
     "valid": true
+  },
+  {
+    "name": "reference to differently cased hierarchy",
+    "dfm": "hierarchy City { a; };\ndimension d { x - {shared} CITY; y - {shared} city; };\n",
+    "valid": true
+  },
+  {
+    "name": "hierarchies declared twice with different case",
+    "dfm": "hierarchy City { a; };\nhierarchy CITY { b; };\n",
+    "valid": false
+  },
+  {
+    "name": "hierarchy referring to itself with different case",
+    "dfm": "hierarchy A { x - {cross} a; };\n",
+    "valid": false
+  },
+  {
+    "name": "hierarchies referring to each other with different case",
+    "dfm": "hierarchy a { x - {cross} B; };\nhierarchy b { y - {cross} A; };\n",
+    "valid": false
+  },
+  {
+    "name": "reference used as shared and cross with different case",
+    "dfm": "hierarchy h { a; };\ndimension d { x - {shared} h; y - {cross} H; };\n",
+    "valid": false
+  },
+  {
+    "name": "connection to an undeclared fact with different case only in the dimension",
+    "dfm": "fact Sales { x; };\ndimension Time { t; };\nOther - TIME;\n",
+    "valid": false
   },
   {
     "name": "multiple connection to equally named shared hierarchy",
@@ -367,11 +402,46 @@
   {
     "name": "unknown level marker",
     "dfm": "hierarchy h { a - {foo} b; };\n",
+    "valid": false
+  },
+  {
+    "name": "descriptive marker in a fact",
+    "dfm": "fact A { {descriptive} x; };\n",
     "valid": true
   },
   {
-    "name": "marker in a fact",
+    "name": "descriptive marker in a fact in upper case",
+    "dfm": "fact A { {DESCRIPTIVE} x; };\n",
+    "valid": true
+  },
+  {
+    "name": "shared marker in a fact",
     "dfm": "fact A { {shared} x; };\n",
+    "valid": false
+  },
+  {
+    "name": "cross marker in a fact",
+    "dfm": "fact A { {cross} x; };\n",
+    "valid": false
+  },
+  {
+    "name": "unknown marker in a fact",
+    "dfm": "fact A { {foo} x; };\n",
+    "valid": false
+  },
+  {
+    "name": "missing semicolon after the last fact field",
+    "dfm": "fact A { x };\n",
+    "valid": false
+  },
+  {
+    "name": "missing semicolon between fact fields",
+    "dfm": "fact A { x y; };\n",
+    "valid": false
+  },
+  {
+    "name": "fact without fields",
+    "dfm": "fact A { };\n",
     "valid": true
   },
   {
@@ -447,7 +517,7 @@
   {
     "name": "chain starting with a level in different case",
     "dfm": "hierarchy h { a - b; A - c; };\n",
-    "valid": false
+    "valid": true
   },
   {
     "name": "empty hierarchy declaration",

@@ -77,7 +77,7 @@ describe('DfmModelEditorComponent', () => {
   });
 
   it('should clear the model and mark it as changed', () => {
-    control.setValue('fact Sales { amount };');
+      control.setValue('fact Sales { amount; };');
     control.markAsPristine();
 
     component.clear();
@@ -88,7 +88,7 @@ describe('DfmModelEditorComponent', () => {
 
   it('should reset the preview when clearing the model', async () => {
     jest.spyOn(TestBed.inject(DfmService), 'parse').mockResolvedValue({nodes: [], edges: []});
-    control.setValue('fact Sales { amount };');
+      control.setValue('fact Sales { amount; };');
     await component.check();
 
     component.clear();
@@ -103,11 +103,11 @@ describe('DfmModelEditorComponent', () => {
       configurable: true,
       value: {writeText}
     });
-    control.setValue('fact Sales { amount };');
+    control.setValue('fact Sales { amount; };');
 
     await component.copy();
 
-    expect(writeText).toHaveBeenCalledWith('fact Sales { amount };');
+    expect(writeText).toHaveBeenCalledWith('fact Sales { amount; };');
   });
 
   it('should report clipboard errors', async () => {
@@ -136,13 +136,13 @@ describe('DfmModelEditorComponent', () => {
       edges: []
     };
     const parse = jest.spyOn(TestBed.inject(DfmService), 'parse').mockResolvedValue(graph);
-    control.setValue('fact Sales { amount };');
+        control.setValue('fact Sales { amount; };');
 
     await component.check();
 
-    expect(parse).toHaveBeenCalledWith('fact Sales { amount };');
+    expect(parse).toHaveBeenCalledWith('fact Sales { amount; };');
     expect(component.preview.graph).toEqual(graph);
-    expect(component.preview.source).toBe('fact Sales { amount };');
+    expect(component.preview.source).toBe('fact Sales { amount; };');
     expect(component.preview.error).toBeNull();
     expect(component.preview.loading).toBe(false);
   });
@@ -159,7 +159,7 @@ describe('DfmModelEditorComponent', () => {
 
   it('should show a generic error if the preview is not available', async () => {
     jest.spyOn(TestBed.inject(DfmService), 'parse').mockRejectedValue(new Error('offline'));
-    control.setValue('fact Sales { amount };');
+        control.setValue('fact Sales { amount; };');
 
     await component.check();
 
@@ -180,7 +180,7 @@ describe('DfmModelEditorComponent', () => {
   it('should not request a preview for submodels', async () => {
     const parse = jest.spyOn(TestBed.inject(DfmService), 'parse');
     component.kind = 'submodel';
-    control.setValue('fact Sales { amount };');
+        control.setValue('fact Sales { amount; };');
 
     await component.check();
 
@@ -190,7 +190,7 @@ describe('DfmModelEditorComponent', () => {
 
   it('should hide the preview when dismissed', async () => {
     jest.spyOn(TestBed.inject(DfmService), 'parse').mockResolvedValue({nodes: [], edges: []});
-    control.setValue('fact Sales { amount };');
+      control.setValue('fact Sales { amount; };');
     await component.check();
 
     component.dismiss();
@@ -198,7 +198,7 @@ describe('DfmModelEditorComponent', () => {
     expect(component.preview.graph).toBeNull();
     expect(component.preview.source).toBeNull();
     expect(component.preview.error).toBeNull();
-    expect(control.value).toBe('fact Sales { amount };');
+    expect(control.value).toBe('fact Sales { amount; };');
   });
 
   it('should report PNG download errors', async () => {
