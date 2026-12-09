@@ -3,7 +3,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
 import { API_URL } from '../../app.config';
-import { DfmGraph, DfmParseError } from './dfm-graph.model';
+import { DfmError, DfmGraph, DfmParseError } from './dfm-graph.model';
 
 /**
  * Service for accessing the DFM specific API.
@@ -23,7 +23,7 @@ export class DfmService {
    *
    * @param source The DFM model.
    * @returns The graph.
-   * @throws DfmParseError If the model is invalid.
+   * @throws DfmParseError If the model is invalid; it contains all errors of the model.
    */
   async parse(source: string): Promise<DfmGraph> {
     console.info('[DfmService] Parsing DFM model');
@@ -38,15 +38,29 @@ export class DfmService {
       return graph;
     } catch (err) {
       console.error('[DfmService] Failed parsing DFM model', err);
-      const body = err instanceof HttpErrorResponse ? err.error : null;
-      if (err instanceof HttpErrorResponse && (err.status === 400 || err.status === 413) &&
-        typeof body === 'object' && body !== null && typeof body.message === 'string')
-        throw new DfmParseError(
-          body.message,
-          typeof body.line === 'number' ? body.line : null,
-          typeof body.column === 'number' ? body.column : null
-        );
+      const errors = err instanceof HttpErrorResponse && (err.status === 400 || err.status === 413)
+        ? DfmService.readErrors(err.error)
+        : null;
+      if (errors)
+        throw new DfmParseError(errors);
       throw err;
     }
+  }
+
+  private static readErrors(body: unknown): DfmError[] | null {
+    if (typeof body !== 'object' || body === null || !Array.isArray((body as { errors?: unknown }).errors))
+      return null;
+    const items: unknown[] = (body as { errors: unknown[] }).errors;
+    if (items.length === 0 || !items.every(item => typeof item === 'object' && item !== null &&
+      typeof (item as { message?: unknown }).message === 'string'))
+      return null;
+    return items.map(item => {
+      const {message, line, column} = item as { message: string; line?: unknown; column?: unknown };
+      return {
+        message,
+        line: typeof line === 'number' ? line : null,
+        column: typeof column === 'number' ? column : null
+      };
+    });
   }
 }

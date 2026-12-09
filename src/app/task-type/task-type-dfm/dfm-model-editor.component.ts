@@ -8,7 +8,7 @@ import { editor } from 'monaco-editor';
 import { MonacoEditorModule } from 'ngx-monaco-editor-v2';
 
 import { getValidationErrorMessage } from '../../api';
-import { DfmGraph, DfmParseError } from './dfm-graph.model';
+import { DfmError, DfmGraph, DfmParseError } from './dfm-graph.model';
 import { DfmGraphComponent } from './dfm-graph.component';
 import { DfmService } from './dfm.service';
 
@@ -20,7 +20,8 @@ export interface DfmPreview {
   /** The model the preview was created for. */
   source: string | null;
   graph: DfmGraph | null;
-  error: { message: string; line: number | null; column: number | null } | null;
+  /** The errors of the model; empty if the model is valid or has not been checked. */
+  errors: DfmError[];
 }
 
 export type DfmModelKind = 'solution' | 'submodel';
@@ -118,14 +119,14 @@ export class DfmModelEditorComponent {
 
     this.preview.loading = true;
     this.preview.source = source;
-    this.preview.error = null;
+    this.preview.errors = [];
     try {
       this.preview.graph = await this.dfmService.parse(source);
     } catch (error) {
       this.preview.graph = null;
-      this.preview.error = error instanceof DfmParseError
-        ? {message: error.message, line: error.line, column: error.column}
-        : {message: this.translationService.translate('taskTypes.dfm.errors.preview'), line: null, column: null};
+      this.preview.errors = error instanceof DfmParseError
+        ? error.errors
+        : [{message: this.translationService.translate('taskTypes.dfm.errors.preview'), line: null, column: null}];
     } finally {
       this.preview.loading = false;
     }
@@ -157,5 +158,5 @@ export class DfmModelEditorComponent {
 }
 
 function createPreview(): DfmPreview {
-  return {loading: false, source: null, graph: null, error: null};
+  return {loading: false, source: null, graph: null, errors: []};
 }

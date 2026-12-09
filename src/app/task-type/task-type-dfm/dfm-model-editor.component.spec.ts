@@ -143,18 +143,22 @@ describe('DfmModelEditorComponent', () => {
     expect(parse).toHaveBeenCalledWith('fact Sales { amount; };');
     expect(component.preview.graph).toEqual(graph);
     expect(component.preview.source).toBe('fact Sales { amount; };');
-    expect(component.preview.error).toBeNull();
+    expect(component.preview.errors).toEqual([]);
     expect(component.preview.loading).toBe(false);
   });
 
-  it('should show parse errors in the preview', async () => {
-    jest.spyOn(TestBed.inject(DfmService), 'parse').mockRejectedValue(new DfmParseError('Unexpected token', 2, 5));
+  it('should show all parse errors in the preview', async () => {
+    const errors = [
+      {message: 'Unexpected token', line: 2, column: 5},
+      {message: 'Missing }', line: 4, column: null}
+    ];
+    jest.spyOn(TestBed.inject(DfmService), 'parse').mockRejectedValue(new DfmParseError(errors));
     control.setValue('invalid');
 
     await component.check();
 
     expect(component.preview.graph).toBeNull();
-    expect(component.preview.error).toEqual({message: 'Unexpected token', line: 2, column: 5});
+    expect(component.preview.errors).toEqual(errors);
   });
 
   it('should show a generic error if the preview is not available', async () => {
@@ -164,8 +168,9 @@ describe('DfmModelEditorComponent', () => {
     await component.check();
 
     expect(component.preview.graph).toBeNull();
-    expect(component.preview.error?.message).toBeTruthy();
-    expect(component.preview.error?.line).toBeNull();
+    expect(component.preview.errors).toHaveLength(1);
+    expect(component.preview.errors[0].message).toBeTruthy();
+    expect(component.preview.errors[0].line).toBeNull();
   });
 
   it('should not request a preview for blank models', async () => {
@@ -197,7 +202,7 @@ describe('DfmModelEditorComponent', () => {
 
     expect(component.preview.graph).toBeNull();
     expect(component.preview.source).toBeNull();
-    expect(component.preview.error).toBeNull();
+    expect(component.preview.errors).toEqual([]);
     expect(control.value).toBe('fact Sales { amount; };');
   });
 

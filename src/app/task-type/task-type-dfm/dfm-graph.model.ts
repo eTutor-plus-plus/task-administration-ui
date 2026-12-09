@@ -22,13 +22,20 @@ export interface DfmGraph {
 }
 
 /**
- * Error that is thrown if the DFM model could not be parsed by the task app.
+ * An error of a DFM model reported by the task app.
+ */
+export interface DfmError {
+  message: string;
+  line: number | null;
+  column: number | null;
+}
+
+/**
+ * Error that is thrown if the DFM model could not be parsed by the task app. It contains all errors of the model.
  */
 export class DfmParseError extends Error {
-  constructor(message: string,
-              readonly line: number | null = null,
-              readonly column: number | null = null) {
-    super(message);
+  constructor(readonly errors: DfmError[]) {
+    super(errors.map(error => error.message).join('\n'));
     this.name = 'DfmParseError';
   }
 }

@@ -14,13 +14,17 @@
       }
     }
 
-    @if (kind === 'solution' && preview.error) {
-      <small class="block mt-2 p-error" role="alert">
-        {{ preview.error.message }}
-        @if (preview.error.line) {
-          ({{ 'taskTypes.dfm.graph.position' | transloco: {line: preview.error.line, column: preview.error.column ?? '?'} }})
+    @if (kind === 'solution' && preview.errors.length) {
+      <ul class="dfm-preview-errors mt-2 mb-0 pl-4 text-sm p-error" role="alert">
+        @for (error of preview.errors; track $index) {
+          <li>
+            {{ error.message }}
+            @if (error.line) {
+              ({{ 'taskTypes.dfm.graph.position' | transloco: {line: error.line, column: error.column ?? '?'} }})
+            }
+          </li>
         }
-      </small>
+      </ul>
     }
     @if (kind === 'solution' && preview.graph) {
       @if (preview.source !== control.value) {

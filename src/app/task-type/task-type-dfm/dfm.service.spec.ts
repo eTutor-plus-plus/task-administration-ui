@@ -51,13 +51,28 @@ describe('DfmService', () => {
     const promise = service.parse('invalid');
 
     httpTestingController.expectOne('http://localhost/api/forward/dfm/api/dfm/parse')
-      .flush({message: 'Unexpected token', line: 1, column: 3}, {status: 400, statusText: 'Bad Request'});
+      .flush({errors: [{message: 'Unexpected token', line: 1, column: 3}, {message: 'Missing ;', line: 2}]},
+        {status: 400, statusText: 'Bad Request'});
 
     const error = await promise.catch(e => e);
     expect(error).toBeInstanceOf(DfmParseError);
-    expect(error.message).toBe('Unexpected token');
-    expect(error.line).toBe(1);
-    expect(error.column).toBe(3);
+    expect(error.message).toBe('Unexpected token\nMissing ;');
+    expect(error.errors).toEqual([
+      {message: 'Unexpected token', line: 1, column: 3},
+      {message: 'Missing ;', line: 2, column: null}
+    ]);
+  });
+
+  it('should rethrow a bad request without a list of errors', async () => {
+    jest.spyOn(console, 'error').mockImplementation();
+
+    const promise = service.parse('invalid');
+
+    httpTestingController.expectOne('http://localhost/api/forward/dfm/api/dfm/parse')
+      .flush({errors: []}, {status: 400, statusText: 'Bad Request'});
+
+    const error = await promise.catch(e => e);
+    expect(error).not.toBeInstanceOf(DfmParseError);
   });
 
   it('should reject a graph containing a multiple recursive connection', async () => {
