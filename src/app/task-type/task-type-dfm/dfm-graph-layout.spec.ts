@@ -308,6 +308,32 @@ describe('DFM graph layout', () => {
     expect(graphBounds(nodes, links).bottom).toBeGreaterThanOrEqual(shape.bounds.bottom);
   });
 
+  it('should leave no room for a label at a self-loop without a role', () => {
+    const node = {id: 'a', label: 'a', type: 'LEVEL', optional: false, details: [], x: 0, y: 0} as LayoutNode;
+    const link = {source: node, target: node, connectionType: 'CONVERGENCE', optional: false};
+
+    const shape = selfLoopShape(node, [link]);
+
+    expect(Object.values(shape.bounds).every(Number.isFinite)).toBe(true);
+    expect(shape.path).not.toContain('NaN');
+    expect(shape.bounds.top).toBeGreaterThan(selfLoopShape(node, [link], 'supervisor').bounds.top);
+  });
+
+  it('should keep recursive hierarchies without a role out of the tree layout', () => {
+    for (const name of ['recursive-hierarchy-without-role', 'recursive-hierarchy-mixed-roles']) {
+      const {nodes, links} = toLayout(scenarios[name]);
+      createGraphLayout(nodes, links);
+
+      const loops = links.filter(link => link.source === link.target);
+      expect(loops.length).toBeGreaterThan(0);
+      for (const loop of loops) {
+        const shape = selfLoopShape(loop.source as LayoutNode, links, loop.label, loop.parallelOffset);
+        expect(Object.values(shape.bounds).every(Number.isFinite)).toBe(true);
+        expect(graphBounds(nodes, links).top).toBeLessThanOrEqual(shape.bounds.top);
+      }
+    }
+  });
+
   it('should point a self-loop away from edges on opposite sides', () => {
     const node = {id: 'a', label: 'a', type: 'LEVEL', optional: false, details: [], x: 0, y: 0} as LayoutNode;
     const left = {id: 'l', label: 'l', type: 'LEVEL', optional: false, details: [], x: -100, y: 0} as LayoutNode;

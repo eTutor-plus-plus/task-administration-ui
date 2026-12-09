@@ -170,9 +170,13 @@ export function selfLoopShape(node: LayoutNode, links: LayoutLink[], label?: str
       point(SELF_LOOP_HALF_WIDTH, outerControl).x);
     labelCenter = {x: outerLeft - halfWidth - LABEL_MARGIN, y: point(0, tip).y};
   }
-  const labelHalfHeight = label ? LABEL_HALF_HEIGHT : 0;
-  const xs = [start.x, end.x, first.x, second.x, labelCenter.x - halfWidth, labelCenter.x + halfWidth];
-  const ys = [start.y, end.y, first.y, second.y, labelCenter.y - labelHalfHeight, labelCenter.y + labelHalfHeight];
+  const xs = [start.x, end.x, first.x, second.x];
+  const ys = [start.y, end.y, first.y, second.y];
+  // a loop without a role has no label that needs room
+  if (label) {
+    xs.push(labelCenter.x - halfWidth, labelCenter.x + halfWidth);
+    ys.push(labelCenter.y - LABEL_HALF_HEIGHT, labelCenter.y + LABEL_HALF_HEIGHT);
+  }
 
   return {
     path,

@@ -7,6 +7,8 @@ import { TranslationLoaderService } from '../../translation-loader.service';
 
 import purchase from './testdata/graph-fixtures/purchase.json';
 import recursive from './testdata/graph-fixtures/recursive-hierarchy.json';
+import recursiveMixedRoles from './testdata/graph-fixtures/recursive-hierarchy-mixed-roles.json';
+import recursiveWithoutRole from './testdata/graph-fixtures/recursive-hierarchy-without-role.json';
 import recursiveShared from './testdata/graph-fixtures/recursive-shared-hierarchy.json';
 import sharedAndCross from './testdata/graph-fixtures/shared-and-cross-hierarchies.json';
 
@@ -177,6 +179,33 @@ describe('DfmGraphComponent', () => {
     expect(loop?.getAttribute('marker-end')).toBe('url(#dfm-convergence-arrow)');
     expect(element.querySelectorAll('line.dfm-edge').length).toBe(2);
     expect(Array.from(element.querySelectorAll('text.dfm-edge-label')).map(label => label.textContent)).toEqual(['supervisor']);
+  });
+
+  it('should render a recursive hierarchy without a role as a self-loop without a label', () => {
+    fixture.componentInstance.graph = recursiveWithoutRole as DfmGraph;
+    fixture.detectChanges();
+    fixture.componentInstance.ngOnChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    const loop = element.querySelector('path.dfm-edge');
+    expect(loop?.getAttribute('d')).toMatch(/^M [-\d. ]+ C /);
+    expect(loop?.getAttribute('d')).not.toContain('NaN');
+    expect(loop?.getAttribute('marker-end')).toBe('url(#dfm-convergence-arrow)');
+    expect(element.querySelectorAll('text.dfm-edge-label').length).toBe(0);
+  });
+
+  it('should label only the recursive connection that has a role', () => {
+    fixture.componentInstance.graph = recursiveMixedRoles as DfmGraph;
+    fixture.detectChanges();
+    fixture.componentInstance.ngOnChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    const paths = Array.from(element.querySelectorAll('path.dfm-edge'));
+    expect(paths.length).toBe(2);
+    expect(new Set(paths.map(path => path.getAttribute('d'))).size).toBe(2);
+    expect(element.querySelectorAll('path.dfm-edge[marker-end]').length).toBe(2);
+    expect(Array.from(element.querySelectorAll('text.dfm-edge-label')).map(label => label.textContent))
+      .toEqual(['supervisor']);
   });
 
   it('should attach recursive shared hierarchy loops to the outer ring', () => {

@@ -54,19 +54,19 @@
     {
       "source": "dimension-0-level-brand",
       "target": "dimension-0-level-segment",
-      "connectionType": "MULTIPLE",
+      "connectionType": "CONVERGENCE",
       "optional": true
     },
     {
       "source": "dimension-0-level-product",
       "target": "dimension-0-level-category",
-      "connectionType": "SIMPLE",
+      "connectionType": "MULTIPLE",
       "optional": false
     },
     {
       "source": "dimension-0-level-category",
       "target": "dimension-0-level-segment",
-      "connectionType": "MULTIPLE",
+      "connectionType": "CONVERGENCE",
       "optional": true
     }
   ]

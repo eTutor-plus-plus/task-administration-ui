@@ -25,7 +25,8 @@ const SUPPLEMENTARY_CHARACTER = /[\u{10000}-\u{10FFFF}]/u;
 
 /**
  * Mirrors DfmParser.parse. With `fragment`, it mirrors DfmParser.parseFragment, which is used for parts of a model
- * (evaluation criteria) and accepts a referenced hierarchy with fewer than two incoming connections.
+ * (evaluation criteria) and accepts a referenced hierarchy with fewer than two incoming connections. The rules for
+ * unique names and convergences apply to fragments as well.
  */
 export function isValidDfmSyntax(source: string, options: {fragment?: boolean} = {}): boolean {
   if (!source.trim())
@@ -70,6 +71,21 @@ function tokenize(source: string): Token[] | null {
 // hierarchy needs at least MIN_CONNECTIONS incoming connections. They are counted like the edges of the graph.
 const MIN_CONNECTIONS = 2;
 
+// The levels of a dimension or hierarchy declaration. A level is reached from one level, or it is a convergence:
+// it is reached from exactly two levels and all connections to it are written with '->'. Parallel connections of
+// the same two levels count once; recursive connections and connections to references are not counted.
+interface LevelContainer {
+  levels: Set<string>;
+  // the hierarchies the container refers to with {shared} or {cross}
+  references: string[];
+  // target level -> source level -> whether each connection is a convergence
+  incoming: Map<string, Map<string, boolean[]>>;
+}
+
+function levelContainer(): LevelContainer {
+  return {levels: new Set<string>(), references: [], incoming: new Map<string, Map<string, boolean[]>>()};
+}
+
 interface DimensionDeclaration {
   name: string;
   // the hierarchy the first chain consists of, if that chain is a single reference; the fact connects to it
@@ -82,6 +98,8 @@ class DfmSyntaxParser {
   private factName: string | null = null;
   private readonly dimensions: DimensionDeclaration[] = [];
   private readonly hierarchyDeclarations = new Set<string>();
+  private readonly containers: LevelContainer[] = [];
+  private readonly hierarchyContainers = new Map<string, LevelContainer>();
   private readonly hierarchyReferences: HierarchyReference[] = [];
   // a connection from a level to a reference; identical connections yield one edge
   private readonly levelConnections: Array<{target: string; key: string}> = [];
@@ -130,7 +148,39 @@ class DfmSyntaxParser {
         addIncoming(dimension.firstChainReference, `fact|${connection.fact}|${connection.descriptor}`);
       return true;
     });
-    return resolved && this.hasEnoughConnections(incoming);
+    return resolved && this.hasEnoughConnections(incoming)
+      && this.containers.every(container => this.hasValidLevelConnections(container) && this.hasUniqueLevelNames(container));
+  }
+
+  private hasValidLevelConnections(container: LevelContainer): boolean {
+    return [...container.incoming.values()].every(sources => {
+      const connections = [...sources.values()].flat();
+      const convergence = connections.some(isConvergence => isConvergence);
+      if (sources.size === 1)
+        return !convergence;
+      return sources.size === 2 && connections.every(isConvergence => isConvergence);
+    });
+  }
+
+  // level names are unique within a dimension or hierarchy declaration and the hierarchies it refers to,
+  // directly or through other hierarchies
+  private hasUniqueLevelNames(container: LevelContainer): boolean {
+    const names = new Set<string>(container.levels);
+    const pending = [...container.references];
+    const visited = new Set<string>();
+    for (let index = 0; index < pending.length; index++) {
+      const hierarchy = this.hierarchyContainers.get(pending[index]);
+      if (!hierarchy || visited.has(pending[index]))
+        continue;
+      visited.add(pending[index]);
+      for (const level of hierarchy.levels) {
+        if (names.has(level))
+          return false;
+        names.add(level);
+      }
+      pending.push(...hierarchy.references);
+    }
+    return true;
   }
 
   private hasEnoughConnections(incoming: Map<string, Set<string>>): boolean {
@@ -148,11 +198,15 @@ class DfmSyntaxParser {
     if (this.factName !== null)
       return false;
     this.factName = name;
+    // measures and descriptives have unique names
+    const fields = new Set<string>();
     while (!this.accept('}')) {
       if (this.accept('{') && (this.takeWord()?.toLowerCase() !== 'descriptive' || !this.expect('}')))
         return false;
-      if (!this.takeWord())
+      const field = this.takeName();
+      if (!field || fields.has(field))
         return false;
+      fields.add(field);
       if (!this.expect(';'))
         return false;
     }
@@ -167,12 +221,14 @@ class DfmSyntaxParser {
     const dimension: DimensionDeclaration = {name, firstChainReference: null, owner: null};
     this.dimensions.push(dimension);
     const container = `dimension:${this.dimensions.length}`;
+    const levels = levelContainer();
+    this.containers.push(levels);
     if (this.accept('}'))
       return true;
 
     let first = true;
     while (true) {
-      const chain = this.parseHierarchy(null, container);
+      const chain = this.parseHierarchy(null, container, levels);
       if (chain === null)
         return false;
       if (first && chain.headIsReference)
@@ -194,8 +250,9 @@ class DfmSyntaxParser {
       return false;
 
     let entry: string | null = null;
+    const levels = levelContainer();
     while (!this.accept('}')) {
-      const chain = this.parseHierarchy(name, `hierarchy:${name}`);
+      const chain = this.parseHierarchy(name, `hierarchy:${name}`, levels);
       if (chain === null || chain.head === null || chain.headIsReference)
         return false;
       if (entry !== null && entry !== chain.head)
@@ -207,15 +264,17 @@ class DfmSyntaxParser {
     if (this.hierarchyDeclarations.has(name))
       return false;
     this.hierarchyDeclarations.add(name);
+    this.containers.push(levels);
+    this.hierarchyContainers.set(name, levels);
     return true;
   }
 
   // returns null for invalid syntax; a {shared} or {cross} reference must end its chain and cannot be optional
-  private parseHierarchy(owner: string | null, container: string): {head: string | null; headIsReference: boolean} | null {
+  private parseHierarchy(owner: string | null, container: string,
+                         levels: LevelContainer): {head: string | null; headIsReference: boolean} | null {
     let head: string | null = null;
     let headIsReference = false;
     let previousName: string | null = null;
-    let previousConnectionMultiple = false;
     let previousConnection = '';
     while (!this.is(';') && !this.is('}')) {
       const optionalLevel = this.accept('(');
@@ -235,14 +294,22 @@ class DfmSyntaxParser {
 
       const kind = marker?.toLowerCase();
       const reference = kind === 'shared' || kind === 'cross';
-      if (!reference && previousConnectionMultiple && previousName === name)
+      if (!reference && previousName === name && !previousConnection.startsWith('CONVERGENCE|'))
         return null;
       if (kind === 'shared' || kind === 'cross') {
         if (optionalLevel || (!this.is(';') && !this.is('}')))
           return null;
         this.hierarchyReferences.push({name, kind, owner});
+        levels.references.push(name);
         if (previousName !== null)
           this.levelConnections.push({target: name, key: `${container}|${previousName}|${previousConnection}`});
+      } else {
+        levels.levels.add(name);
+        if (previousName !== null && previousName !== name) {
+          const sources = levels.incoming.get(name) ?? new Map<string, boolean[]>();
+          levels.incoming.set(name, sources);
+          sources.set(previousName, [...(sources.get(previousName) ?? []), previousConnection.startsWith('CONVERGENCE|')]);
+        }
       }
       if (head === null) {
         head = name;
@@ -254,7 +321,6 @@ class DfmSyntaxParser {
 
       const optionalConnection = this.accept('(');
       previousName = name;
-      previousConnectionMultiple = this.is('=');
       const connector = this.parseConnector();
       if (connector === null)
         return null;
