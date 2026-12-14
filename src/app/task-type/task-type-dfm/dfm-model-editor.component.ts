@@ -1,4 +1,5 @@
 import { Component, inject, Input } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoPipe, TranslocoService } from '@ngneat/transloco';
 import { MessageService } from 'primeng/api';
@@ -89,6 +90,18 @@ export class DfmModelEditorComponent {
   private readonly messageService = inject(MessageService);
   private readonly dfmService = inject(DfmService);
 
+  constructor() {
+    // the errors come from the task app in the language of the request, so they are requested again for the model
+    // they were reported for when the language changes
+    let language = this.translationService.getActiveLang();
+    this.translationService.langChanges$.pipe(takeUntilDestroyed()).subscribe(activeLanguage => {
+      if (activeLanguage === language)
+        return;
+      language = activeLanguage;
+      if (this.preview.errors.length && this.preview.source && !this.preview.loading)
+        void this.loadPreview(this.preview.source);
+    });
+  }
   get keys(): { field: string; clear: string; copy: string } {
     return TRANSLATION_KEYS[this.kind];
   }
@@ -117,19 +130,7 @@ export class DfmModelEditorComponent {
     if (this.kind !== 'solution' || !source?.trim() || this.preview.loading)
       return;
 
-    this.preview.loading = true;
-    this.preview.source = source;
-    this.preview.errors = [];
-    try {
-      this.preview.graph = await this.dfmService.parse(source);
-    } catch (error) {
-      this.preview.graph = null;
-      this.preview.errors = error instanceof DfmParseError
-        ? error.errors
-        : [{message: this.translationService.translate('taskTypes.dfm.errors.preview'), line: null, column: null}];
-    } finally {
-      this.preview.loading = false;
-    }
+    await this.loadPreview(source);
   }
 
   /**
@@ -154,6 +155,22 @@ export class DfmModelEditorComponent {
       detail: this.translationService.translate(translationKey),
       key: 'global'
     });
+  }
+
+  private async loadPreview(source: string): Promise<void> {
+    this.preview.loading = true;
+    this.preview.source = source;
+    this.preview.errors = [];
+    try {
+      this.preview.graph = await this.dfmService.parse(source);
+    } catch (error) {
+      this.preview.graph = null;
+      this.preview.errors = error instanceof DfmParseError
+        ? error.errors
+        : [{message: this.translationService.translate('taskTypes.dfm.errors.preview'), line: null, column: null}];
+    } finally {
+      this.preview.loading = false;
+    }
   }
 }
 

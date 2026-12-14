@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { TranslocoService, TranslocoTestingModule } from '@ngneat/transloco';
 
 import { DfmService } from './dfm.service';
 import { DfmGraph, DfmParseError } from './dfm-graph.model';
 import { API_URL } from '../../app.config';
+import { langInterceptor } from '../../auth';
 
 describe('DfmService', () => {
   let service: DfmService;
@@ -96,5 +98,41 @@ describe('DfmService', () => {
 
     const error = await promise.catch(e => e);
     expect(error).not.toBeInstanceOf(DfmParseError);
+  });
+});
+
+describe('DfmService language', () => {
+  let service: DfmService;
+  let httpTestingController: HttpTestingController;
+  let translocoService: TranslocoService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [TranslocoTestingModule.forRoot({translocoConfig: {availableLangs: ['en', 'de'], defaultLang: 'en'}})],
+      providers: [
+        provideHttpClient(withInterceptors([langInterceptor])),
+        provideHttpClientTesting(),
+        {provide: API_URL, useValue: 'http://localhost'}
+      ]
+    });
+    service = TestBed.inject(DfmService);
+    httpTestingController = TestBed.inject(HttpTestingController);
+    translocoService = TestBed.inject(TranslocoService);
+  });
+
+  afterEach(() => httpTestingController.verify());
+
+  it.each(['de', 'en'])('should request the errors in the active language %s', async language => {
+    jest.spyOn(console, 'error').mockImplementation();
+    translocoService.setActiveLang(language);
+
+    const promise = service.parse('fact F { a b; };');
+
+    const req = httpTestingController.expectOne('http://localhost/api/forward/dfm/api/dfm/parse');
+    expect(req.request.headers.get('Accept-Language')).toBe(language);
+    req.flush({errors: [{message: 'Fehler', line: 1, column: 12}]}, {status: 400, statusText: 'Bad Request'});
+
+    const error = await promise.catch(e => e);
+    expect(error.errors).toEqual([{message: 'Fehler', line: 1, column: 12}]);
   });
 });

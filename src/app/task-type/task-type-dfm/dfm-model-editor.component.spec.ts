@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideTransloco } from '@ngneat/transloco';
+import { provideTransloco, TranslocoService } from '@ngneat/transloco';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormControl } from '@angular/forms';
@@ -159,6 +159,58 @@ describe('DfmModelEditorComponent', () => {
 
     expect(component.preview.graph).toBeNull();
     expect(component.preview.errors).toEqual(errors);
+  });
+
+  it('should request the errors again when the language changes', async () => {
+    const english = [{message: 'Expected ;', line: 1, column: 12}];
+    const german = [{message: 'Erwartet wurde ;', line: 1, column: 12}];
+    const parse = jest.spyOn(TestBed.inject(DfmService), 'parse')
+      .mockRejectedValueOnce(new DfmParseError(english))
+      .mockRejectedValueOnce(new DfmParseError(german));
+    control.setValue('fact F { a b; };');
+    await component.check();
+    expect(component.preview.errors).toEqual(english);
+
+    TestBed.inject(TranslocoService).setActiveLang('de');
+    await fixture.whenStable();
+
+    expect(parse).toHaveBeenCalledTimes(2);
+    expect(parse).toHaveBeenLastCalledWith('fact F { a b; };');
+    expect(component.preview.errors).toEqual(german);
+  });
+
+  it('should request the errors for the checked model, not for later changes', async () => {
+    const parse = jest.spyOn(TestBed.inject(DfmService), 'parse')
+      .mockRejectedValue(new DfmParseError([{message: 'Error', line: 1, column: 1}]));
+    control.setValue('fact F { a b; };');
+    await component.check();
+    control.setValue('something else');
+
+    TestBed.inject(TranslocoService).setActiveLang('de');
+    await fixture.whenStable();
+
+    expect(parse).toHaveBeenLastCalledWith('fact F { a b; };');
+  });
+
+  it('should not request the preview again when the language changes without errors', async () => {
+    const parse = jest.spyOn(TestBed.inject(DfmService), 'parse').mockResolvedValue({nodes: [], edges: []});
+    control.setValue('fact F { a; };');
+    await component.check();
+
+    TestBed.inject(TranslocoService).setActiveLang('de');
+    await fixture.whenStable();
+
+    expect(parse).toHaveBeenCalledTimes(1);
+    expect(component.preview.graph).toEqual({nodes: [], edges: []});
+  });
+
+  it('should not request the preview when the language changes before a check', async () => {
+    const parse = jest.spyOn(TestBed.inject(DfmService), 'parse');
+
+    TestBed.inject(TranslocoService).setActiveLang('de');
+    await fixture.whenStable();
+
+    expect(parse).not.toHaveBeenCalled();
   });
 
   it('should show a generic error if the preview is not available', async () => {
