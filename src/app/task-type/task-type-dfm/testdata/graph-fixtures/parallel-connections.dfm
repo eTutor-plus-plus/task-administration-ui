@@ -1,9 +1,9 @@
 fact Thesis { duration; };
 hierarchy month { month - year; };
 dimension ThesisDetails {
-  thesis -[started]- {shared} month;
-  thesis (-[handedIn]-) {shared} month;
-  thesis =[graded]= {shared} month;
+  ThesisDetails -[started]- {shared} month;
+  ThesisDetails (-[handedIn]-) {shared} month;
+  ThesisDetails =[graded]= {shared} month;
 };
 Thesis (-[author]-) ThesisDetails;
 Thesis =[reviewer]= ThesisDetails;

@@ -75,6 +75,10 @@ const MIN_CONNECTIONS = 2;
 // it is reached from exactly two levels and all connections to it are written with '->'. Parallel connections of
 // the same two levels count once; recursive connections and connections to references are not counted.
 interface LevelContainer {
+  kind: 'dimension' | 'hierarchy';
+  name: string;
+  // every chain of a dimension starts with the name of the dimension (a reference counts by its name)
+  startsWithOwnName: boolean;
   levels: Set<string>;
   // the hierarchies the container refers to with {shared} or {cross}
   references: string[];
@@ -82,8 +86,11 @@ interface LevelContainer {
   incoming: Map<string, Map<string, boolean[]>>;
 }
 
-function levelContainer(): LevelContainer {
-  return {levels: new Set<string>(), references: [], incoming: new Map<string, Map<string, boolean[]>>()};
+function levelContainer(kind: 'dimension' | 'hierarchy', name: string): LevelContainer {
+  return {
+    kind, name, startsWithOwnName: true, levels: new Set<string>(), references: [],
+    incoming: new Map<string, Map<string, boolean[]>>()
+  };
 }
 
 interface DimensionDeclaration {
@@ -149,7 +156,22 @@ class DfmSyntaxParser {
       return true;
     });
     return resolved && this.hasEnoughConnections(incoming)
-      && this.containers.every(container => this.hasValidLevelConnections(container) && this.hasUniqueLevelNames(container));
+      && this.containers.every(container => this.hasValidLevelConnections(container)
+        && this.hasUniqueLevelNames(container) && this.hasValidFactAndDimensionNames(container));
+  }
+
+  // no level is named like the fact; every chain of a dimension starts with the name of the dimension, which is used
+  // for no other level, neither further down a chain nor in another dimension (hierarchy declarations are exempt)
+  private hasValidFactAndDimensionNames(container: LevelContainer): boolean {
+    if (this.factName !== null && container.levels.has(this.factName))
+      return false;
+    if (container.kind !== 'dimension')
+      return true;
+    // a recursive connection of the first level is not in `incoming`
+    if (!container.startsWithOwnName || container.incoming.has(container.name))
+      return false;
+    return ![...container.levels].some(level => level !== container.name
+      && this.dimensions.some(dimension => dimension.name === level));
   }
 
   private hasValidLevelConnections(container: LevelContainer): boolean {
@@ -221,7 +243,7 @@ class DfmSyntaxParser {
     const dimension: DimensionDeclaration = {name, firstChainReference: null, owner: null};
     this.dimensions.push(dimension);
     const container = `dimension:${this.dimensions.length}`;
-    const levels = levelContainer();
+    const levels = levelContainer('dimension', name);
     this.containers.push(levels);
     if (this.accept('}'))
       return true;
@@ -233,6 +255,9 @@ class DfmSyntaxParser {
         return false;
       if (first && chain.headIsReference)
         dimension.firstChainReference = chain.head;
+      // an empty chain has no first level to compare
+      if (chain.head !== null && chain.head !== name)
+        levels.startsWithOwnName = false;
       first = false;
       this.accept(';');
       if (this.accept('}'))
@@ -250,7 +275,7 @@ class DfmSyntaxParser {
       return false;
 
     let entry: string | null = null;
-    const levels = levelContainer();
+    const levels = levelContainer('hierarchy', name);
     while (!this.accept('}')) {
       const chain = this.parseHierarchy(name, `hierarchy:${name}`, levels);
       if (chain === null || chain.head === null || chain.headIsReference)

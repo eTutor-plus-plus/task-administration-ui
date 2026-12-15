@@ -196,17 +196,17 @@
   },
   {
     "name": "connection descriptions",
-    "dfm": "fact A { x; };\ndimension T { customer -[customercity]- city =[near]= region -[in]-> country (-[opt]-) zone; customer - state -> country; };\nA - T;\n",
+    "dfm": "fact A { x; };\ndimension customer { customer -[customercity]- city =[near]= region -[in]-> country (-[opt]-) zone; customer - state -> country; };\nA - customer;\n",
     "valid": true
   },
   {
     "name": "connection description without spaces",
-    "dfm": "dimension T { a-[x]-b; };\n",
+    "dfm": "dimension a { a-[x]-b; };\n",
     "valid": true
   },
   {
     "name": "connection description mixed with plain connections",
-    "dfm": "dimension T { a - b -[x]- c = d; a -[y]-> e; a - b -> e; };\n",
+    "dfm": "dimension a { a - b -[x]- c = d; a -[y]-> e; a - b -> e; };\n",
     "valid": true
   },
   {
@@ -311,7 +311,7 @@
   },
   {
     "name": "reference before the declaration",
-    "dfm": "dimension d { x - {shared} h; y - {shared} h; };\nhierarchy h { a - b; };\n",
+    "dfm": "dimension d { d - x - {shared} h; d - y - {shared} h; };\nhierarchy h { a - b; };\n",
     "valid": true
   },
   {
@@ -326,22 +326,22 @@
   },
   {
     "name": "hierarchy keyword and markers in upper case",
-    "dfm": "HIERARCHY h { a; };\nHIERARCHY g { b; };\ndimension d { x - {SHARED} h; y - {Cross} g; z - {shared} h; w - {cross} g; };\n",
+    "dfm": "HIERARCHY h { a; };\nHIERARCHY g { b; };\ndimension d { d - x - {SHARED} h; d - y - {Cross} g; d - z - {shared} h; d - w - {cross} g; };\n",
     "valid": true
   },
   {
     "name": "optional connection to a reference",
-    "dfm": "hierarchy h { a; };\ndimension d { x (-) {shared} h; y - {shared} h; };\n",
+    "dfm": "hierarchy h { a; };\ndimension d { d - x (-) {shared} h; d - y - {shared} h; };\n",
     "valid": true
   },
   {
     "name": "optional recursive connection",
-    "dfm": "dimension d { x (-[supervisor]->) x; };",
+    "dfm": "dimension x { x (-[supervisor]->) x; };",
     "valid": true
   },
   {
     "name": "multiple recursive connection",
-    "dfm": "dimension d { x =[role]= x; };",
+    "dfm": "dimension x { x =[role]= x; };",
     "valid": false
   },
   {
@@ -351,22 +351,22 @@
   },
   {
     "name": "multiple recursive connection to differently cased level",
-    "dfm": "dimension d { x =[role]= X; };",
+    "dfm": "dimension x { x =[role]= X; };",
     "valid": false
   },
   {
     "name": "recursive connection without role",
-    "dfm": "dimension d { x -> x; };",
+    "dfm": "dimension x { x -> x; };",
     "valid": true
   },
   {
     "name": "optional recursive connection without role",
-    "dfm": "dimension d { x (->) x; };",
+    "dfm": "dimension x { x (->) x; };",
     "valid": true
   },
   {
     "name": "recursive connection to differently cased level",
-    "dfm": "dimension d { x -> X; };",
+    "dfm": "dimension x { x -> X; };",
     "valid": true
   },
   {
@@ -376,67 +376,67 @@
   },
   {
     "name": "recursive connection in the middle of a chain",
-    "dfm": "dimension d { a - x -> x - b; };",
+    "dfm": "dimension a { a - x -> x - b; };",
     "valid": true
   },
   {
     "name": "recursive connection with and without role on the same level",
-    "dfm": "dimension d { x -> x; x -[role]-> x; };",
+    "dfm": "dimension x { x -> x; x -[role]-> x; };",
     "valid": true
   },
   {
     "name": "simple recursive connection",
-    "dfm": "dimension d { x - x; };",
+    "dfm": "dimension x { x - x; };",
     "valid": false
   },
   {
     "name": "simple recursive connection with role",
-    "dfm": "dimension d { x -[role]- x; };",
+    "dfm": "dimension x { x -[role]- x; };",
     "valid": false
   },
   {
     "name": "optional simple recursive connection",
-    "dfm": "dimension d { x (-) x; };",
+    "dfm": "dimension x { x (-) x; };",
     "valid": false
   },
   {
     "name": "optional simple recursive connection with role",
-    "dfm": "dimension d { x (-[role]-) x; };",
+    "dfm": "dimension x { x (-[role]-) x; };",
     "valid": false
   },
   {
     "name": "multiple recursive connection without role",
-    "dfm": "dimension d { x = x; };",
+    "dfm": "dimension x { x = x; };",
     "valid": false
   },
   {
     "name": "simple recursive connection to differently cased level",
-    "dfm": "dimension d { x - X; };",
+    "dfm": "dimension x { x - X; };",
     "valid": false
   },
   {
     "name": "simple recursive connection in the middle of a chain",
-    "dfm": "dimension d { a - x - x - b; };",
+    "dfm": "dimension a { a - x - x - b; };",
     "valid": false
   },
   {
     "name": "descriptive level with the name of the previous level",
-    "dfm": "dimension d { x - {descriptive} x; };",
+    "dfm": "dimension x { x - {descriptive} x; };",
     "valid": false
   },
   {
     "name": "simple connection to a shared hierarchy of the same name",
-    "dfm": "hierarchy x { a; }; dimension d { x - {shared} x; y - {shared} x; };",
+    "dfm": "hierarchy x { a; }; dimension d { d - x - {shared} x; d - y - {shared} x; };",
     "valid": true
   },
   {
     "name": "fact connection with differently cased names",
-    "dfm": "fact Sales { x; };\ndimension Time { t; };\nSALES - time;\n",
+    "dfm": "fact Sales { x; };\ndimension Time { Time; };\nSALES - time;\n",
     "valid": true
   },
   {
     "name": "reference to differently cased hierarchy",
-    "dfm": "hierarchy City { a; };\ndimension d { x - {shared} CITY; y - {shared} city; };\n",
+    "dfm": "hierarchy City { a; };\ndimension d { d - x - {shared} CITY; d - y - {shared} city; };\n",
     "valid": true
   },
   {
@@ -456,22 +456,22 @@
   },
   {
     "name": "reference used as shared and cross with different case",
-    "dfm": "hierarchy h { a; };\ndimension d { x - {shared} h; y - {cross} H; };\n",
+    "dfm": "hierarchy h { a; };\ndimension d { d - x - {shared} h; d - y - {cross} H; };\n",
     "valid": false
   },
   {
     "name": "connection to an undeclared fact with different case only in the dimension",
-    "dfm": "fact Sales { x; };\ndimension Time { t; };\nOther - TIME;\n",
+    "dfm": "fact Sales { x; };\ndimension Time { Time; };\nOther - TIME;\n",
     "valid": false
   },
   {
     "name": "multiple connection to equally named shared hierarchy",
-    "dfm": "hierarchy x { a; }; dimension d { x =[role]= {shared} x; y - {shared} x; };",
+    "dfm": "hierarchy x { a; }; dimension d { d - x =[role]= {shared} x; d - y - {shared} x; };",
     "valid": true
   },
   {
     "name": "described connection to a reference",
-    "dfm": "hierarchy h { a; };\ndimension d { x -[role]-> {shared} h; y - {shared} h; };\n",
+    "dfm": "hierarchy h { a; };\ndimension d { d - x -[role]-> {shared} h; d - y - {shared} h; };\n",
     "valid": true
   },
   {
@@ -546,7 +546,7 @@
   },
   {
     "name": "reference to an undeclared hierarchy",
-    "dfm": "dimension d { x - {shared} h; };\n",
+    "dfm": "dimension x { x - {shared} h; };\n",
     "valid": false
   },
   {
@@ -566,12 +566,12 @@
   },
   {
     "name": "hierarchy used as shared and cross in one dimension",
-    "dfm": "hierarchy h { a; };\ndimension d { x - {shared} h; y - {cross} h; };\n",
+    "dfm": "hierarchy h { a; };\ndimension d { d - x - {shared} h; d - y - {cross} h; };\n",
     "valid": false
   },
   {
     "name": "hierarchy used as shared and cross in two dimensions",
-    "dfm": "hierarchy h { a; };\ndimension d { x - {shared} h; };\ndimension e { y - {cross} h; };\n",
+    "dfm": "hierarchy h { a; };\ndimension x { x - {shared} h; };\ndimension y { y - {cross} h; };\n",
     "valid": false
   },
   {
@@ -611,18 +611,18 @@
   },
   {
     "name": "optional reference level",
-    "dfm": "hierarchy h { a; };\ndimension d { x - ({shared} h); };\n",
+    "dfm": "hierarchy h { a; };\ndimension x { x - ({shared} h); };\n",
     "valid": false
   },
   {
     "name": "shared hierarchy referenced only once",
-    "dfm": "hierarchy h { a; };\ndimension d { x - {shared} h; };\n",
+    "dfm": "hierarchy h { a; };\ndimension x { x - {shared} h; };\n",
     "valid": false,
     "fragmentValid": true
   },
   {
     "name": "cross attribute referenced only once",
-    "dfm": "hierarchy h { a; };\ndimension d { x - {cross} h; };\n",
+    "dfm": "hierarchy h { a; };\ndimension x { x - {cross} h; };\n",
     "valid": false,
     "fragmentValid": true
   },
@@ -634,57 +634,56 @@
   },
   {
     "name": "hierarchy referenced once in a dimension and once in a hierarchy",
-    "dfm": "hierarchy h { a; };\nhierarchy g { b - {cross} h; };\ndimension d { x - {cross} h; };\n",
+    "dfm": "hierarchy h { a; };\nhierarchy g { b - {cross} h; };\ndimension x { x - {cross} h; };\n",
     "valid": true
   },
   {
     "name": "hierarchy referenced twice in one dimension",
-    "dfm": "hierarchy h { a; };\ndimension d { x - {shared} h; y - {shared} h; };\n",
+    "dfm": "hierarchy h { a; };\ndimension d { d - x - {shared} h; d - y - {shared} h; };\n",
     "valid": true
   },
   {
     "name": "one reference connected twice with different roles from the fact",
-    "dfm": "fact A { x; };\nhierarchy h { a; };\ndimension d { {shared} h; };\nA -[shipping]- d;\nA -[billing]- d;\n",
+    "dfm": "fact F { x; };\nhierarchy h { a; };\ndimension h { {shared} h; };\nF -[shipping]- h;\nF -[billing]- h;\n",
     "valid": true
   },
   {
     "name": "one reference connected once from the fact",
-    "dfm": "fact A { x; };\nhierarchy h { a; };\ndimension d { {shared} h; };\nA - d;\n",
+    "dfm": "fact F { x; };\nhierarchy h { a; };\ndimension h { {shared} h; };\nF - h;\n",
     "valid": false,
     "fragmentValid": true
   },
   {
     "name": "one reference connected twice with the same connection",
-    "dfm": "fact A { x; };\nhierarchy h { a; };\ndimension d { {shared} h; };\nA - d;\nA - d;\n",
+    "dfm": "fact F { x; };\nhierarchy h { a; };\ndimension h { {shared} h; };\nF - h;\nF - h;\n",
     "valid": false,
     "fragmentValid": true
   },
   {
     "name": "reference in a dimension without a fact connection",
-    "dfm": "hierarchy h { a; };\ndimension d { {shared} h; };\n",
+    "dfm": "hierarchy h { a; };\ndimension h { {shared} h; };\n",
     "valid": false,
     "fragmentValid": true
   },
   {
     "name": "reference outside the first chain of a connected dimension",
-    "dfm": "fact A { x; };\nhierarchy h { a; };\ndimension d { x; {shared} h; };\nA - d;\n",
+    "dfm": "fact F { x; };\nhierarchy h { a; };\ndimension d { d - x; d - {shared} h; };\nF - d;\n",
     "valid": false,
     "fragmentValid": true
   },
   {
     "name": "two dimensions of the fact referencing the same hierarchy with different roles",
-    "dfm": "fact A { x; };\nhierarchy h { a; };\ndimension d { {shared} h; };\ndimension e { {shared} h; };\nA -[first]- d;\nA -[second]- e;\n",
+    "dfm": "fact F { x; };\nhierarchy h { a; };\ndimension d { d - {shared} h; };\ndimension e { e - {shared} h; };\nF -[first]- d;\nF -[second]- e;\n",
     "valid": true
   },
   {
-    "name": "two dimensions of the fact referencing the same hierarchy with identical connections",
-    "dfm": "fact A { x; };\nhierarchy h { a; };\ndimension d { {shared} h; };\ndimension e { {shared} h; };\nA - d;\nA - e;\n",
-    "valid": false,
-    "fragmentValid": true
+    "name": "two dimensions of the fact referencing the same hierarchy with identical fact connections",
+    "dfm": "fact F { x; };\nhierarchy h { a; };\ndimension d { d - {shared} h; };\ndimension e { e - {shared} h; };\nF - d;\nF - e;\n",
+    "valid": true
   },
   {
     "name": "identical level connections count once",
-    "dfm": "hierarchy h { a; };\ndimension d { x - {shared} h; x - {shared} h; };\n",
+    "dfm": "hierarchy h { a; };\ndimension x { x - {shared} h; x - {shared} h; };\n",
     "valid": false,
     "fragmentValid": true
   },
@@ -830,7 +829,7 @@
   },
   {
     "name": "convergence to a shared hierarchy is not counted",
-    "dfm": "hierarchy h { a; };\ndimension d { x -> {shared} h; y - {shared} h; z - {shared} h; };\n",
+    "dfm": "hierarchy h { a; };\ndimension d { d - x -> {shared} h; d - y - {shared} h; d - z - {shared} h; };\n",
     "valid": true
   },
   {
@@ -840,42 +839,162 @@
   },
   {
     "name": "level name in a dimension and in its shared hierarchy",
-    "dfm": "hierarchy h { a - b; };\ndimension d { b - {shared} h; c - {shared} h; };\n",
+    "dfm": "hierarchy h { a - b; };\ndimension d { d - b - {shared} h; d - c - {shared} h; };\n",
     "valid": false
   },
   {
     "name": "level name in a dimension and in its shared hierarchy in different case",
-    "dfm": "hierarchy h { a - b; };\ndimension d { B - {shared} h; c - {shared} h; };\n",
+    "dfm": "hierarchy h { a - b; };\ndimension d { d - B - {shared} h; d - c - {shared} h; };\n",
     "valid": false
   },
   {
     "name": "level name in a dimension and in an indirectly used hierarchy",
-    "dfm": "hierarchy v { v - x; };\nhierarchy h { h - {cross} v; };\ndimension d { x - {shared} h; y - {shared} h; };\ndimension e { e - {cross} v; };\n",
+    "dfm": "hierarchy v { v - x; };\nhierarchy h { h - {cross} v; };\ndimension d { d - x - {shared} h; d - y - {shared} h; };\ndimension e { e - {cross} v; };\n",
     "valid": false
   },
   {
     "name": "level name in a hierarchy and in a hierarchy it refers to",
-    "dfm": "hierarchy v { v - n; };\nhierarchy h { h - n; h - {cross} v; };\ndimension d { a - {shared} h; };\ndimension e { e - {shared} h; f - {cross} v; };\n",
+    "dfm": "hierarchy v { v - n; };\nhierarchy h { h - n; h - {cross} v; };\ndimension a { a - {shared} h; };\ndimension e { e - {shared} h; e - f - {cross} v; };\n",
     "valid": false
   },
   {
     "name": "level name in two hierarchies of one dimension",
-    "dfm": "hierarchy g { g - n; };\nhierarchy h { h - n; };\ndimension d { a - {shared} g; a - {shared} h; };\ndimension e { e - {shared} g; e - {shared} h; };\n",
+    "dfm": "hierarchy g { g - n; };\nhierarchy h { h - n; };\ndimension a { a - {shared} g; a - {shared} h; };\ndimension e { e - {shared} g; e - {shared} h; };\n",
     "valid": false
   },
   {
     "name": "level name in a dimension and in a hierarchy it does not use",
-    "dfm": "hierarchy h { a - b; };\ndimension d { b - c; };\n",
+    "dfm": "hierarchy h { a - b; };\ndimension b { b - c; };\n",
     "valid": true
   },
   {
     "name": "same level names in different dimensions",
-    "dfm": "dimension d { a - b; };\ndimension e { a - b; };\n",
+    "dfm": "dimension d { d - a - b; };\ndimension e { e - a - b; };\n",
     "valid": true
   },
   {
     "name": "same level names in dimensions sharing a hierarchy",
-    "dfm": "hierarchy h { x - y; };\ndimension d { a - {shared} h; };\ndimension e { a - {shared} h; };\n",
+    "dfm": "hierarchy h { x - y; };\ndimension d { d - a - {shared} h; };\ndimension e { e - a - {shared} h; };\n",
+    "valid": true
+  },
+  {
+    "name": "level named like the fact",
+    "dfm": "fact Sales { x; };\ndimension Time { Time - sales; };\nSales - Time;\n",
+    "valid": false
+  },
+  {
+    "name": "level of a hierarchy declaration named like the fact",
+    "dfm": "fact A { x; };\nhierarchy h { a - b; };\ndimension d { d - {shared} h; };\ndimension e { e - {shared} h; };\nA - d;\nA - e;\n",
+    "valid": false
+  },
+  {
+    "name": "descriptive level named like the fact",
+    "dfm": "fact Sales { x; };\ndimension d { d - {descriptive} sales; };\nSales - d;\n",
+    "valid": false
+  },
+  {
+    "name": "level named like the fact declared later",
+    "dfm": "dimension d { d - sales; };\nfact Sales { x; };\nSales - d;\n",
+    "valid": false
+  },
+  {
+    "name": "level named like the fact without a fact",
+    "dfm": "dimension d { d - sales; };\n",
+    "valid": true
+  },
+  {
+    "name": "hierarchy named like the fact",
+    "dfm": "fact A { x; };\nhierarchy a { p - q; };\ndimension d { d - {shared} a; };\ndimension e { e - {shared} a; };\nA - d;\nA - e;\n",
+    "valid": true
+  },
+  {
+    "name": "fact and dimension with the same name",
+    "dfm": "fact Time { x; };\ndimension Time { Time - day; };\nTime - Time;\n",
+    "valid": false
+  },
+  {
+    "name": "all chains starting with the dimension name",
+    "dfm": "fact F { x; };\ndimension Time { Time - month - year; Time - week; };\nF - Time;\n",
+    "valid": true
+  },
+  {
+    "name": "chain not starting with the dimension name",
+    "dfm": "fact F { x; };\ndimension Time { day - month; };\nF - Time;\n",
+    "valid": false
+  },
+  {
+    "name": "second chain not starting with the dimension name",
+    "dfm": "dimension Time { Time - month; day - year; };\n",
+    "valid": false
+  },
+  {
+    "name": "chains starting with the dimension name in different case",
+    "dfm": "dimension Time { time - month; TIME - week; };\n",
+    "valid": true
+  },
+  {
+    "name": "reference as first level with another name than the dimension",
+    "dfm": "hierarchy h { a - b; };\ndimension d { {shared} h; };\n",
+    "valid": false
+  },
+  {
+    "name": "hierarchy declaration not starting with a dimension name",
+    "dfm": "hierarchy h { a - b; };\ndimension d { d - {shared} h; };\ndimension e { e - {shared} h; };\n",
+    "valid": true
+  },
+  {
+    "name": "dimension name further down a chain",
+    "dfm": "dimension Time { Time - month - Time; };\n",
+    "valid": false
+  },
+  {
+    "name": "recursive connection of the dimension level",
+    "dfm": "dimension Emp { Emp -> Emp; };\n",
+    "valid": true
+  },
+  {
+    "name": "recursive connection of the dimension level with a role",
+    "dfm": "dimension Emp { Emp -[boss]-> Emp; };\n",
+    "valid": true
+  },
+  {
+    "name": "dimension name after a recursive connection",
+    "dfm": "dimension d { d -> d - x - d; };\n",
+    "valid": false
+  },
+  {
+    "name": "dimension name at the end of a second chain",
+    "dfm": "dimension d { d - a - b; d - c - d; };\n",
+    "valid": false
+  },
+  {
+    "name": "name of another dimension as level",
+    "dfm": "dimension Store { Store - Time; };\ndimension Time { Time - day; };\n",
+    "valid": false
+  },
+  {
+    "name": "name of an earlier dimension as level",
+    "dfm": "dimension Time { Time - day; };\ndimension Store { Store - Time; };\n",
+    "valid": false
+  },
+  {
+    "name": "name of another dimension as descriptive level",
+    "dfm": "dimension Store { Store - {descriptive} Time; };\ndimension Time { Time - day; };\n",
+    "valid": false
+  },
+  {
+    "name": "name of another dimension as level in different case",
+    "dfm": "dimension Store { Store - TIME; };\ndimension time { time - day; };\n",
+    "valid": false
+  },
+  {
+    "name": "name of another dimension as level in a model with a fact",
+    "dfm": "fact F { x; };\ndimension Store { Store - Time; };\ndimension Time { Time - day; };\nF - Store;\nF - Time;\n",
+    "valid": false
+  },
+  {
+    "name": "hierarchy level with the name of a dimension",
+    "dfm": "hierarchy h { Time - x; };\ndimension Time { Time - day; };\ndimension Store { Store - {shared} h; };\ndimension Shop { Shop - {shared} h; };\n",
     "valid": true
   }
 ]

@@ -83,7 +83,7 @@ describe('DfmService', () => {
       nodes: [{id: 'worker', label: 'worker', type: 'LEVEL', optional: false, details: []}],
       edges: [{source: 'worker', target: 'worker', connectionType: 'MULTIPLE', optional: true, label: 'role'}]
     };
-    const promise = service.parse('dimension D { worker (=[role]=) worker; };');
+    const promise = service.parse('dimension worker { worker (=[role]=) worker; };');
     httpTestingController.expectOne('http://localhost/api/forward/dfm/api/dfm/parse').flush(graph);
     await expect(promise).rejects.toThrow('Backend returned a multiple recursive connection.');
   });

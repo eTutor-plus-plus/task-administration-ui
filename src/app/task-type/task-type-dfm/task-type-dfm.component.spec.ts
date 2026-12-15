@@ -127,7 +127,7 @@ describe('TaskTypeDfmComponent', () => {
 
   it('should validate DFM syntax and the solution length', () => {
     component.form.controls.solution.setValue(
-      'fact Sales { amount; }; dimension Calendar { Year - Month }; Sales - Calendar;'
+      'fact Sales { amount; }; dimension Calendar { Calendar - Year - Month; }; Sales - Calendar;'
     );
     expect(component.form.controls.solution.valid).toBe(true);
 
@@ -151,12 +151,12 @@ describe('TaskTypeDfmComponent', () => {
   });
 
   it('should require a hierarchy to be referenced twice in the solution but not in a criterion', () => {
-    const singleReference = 'hierarchy h { a; }; dimension d { x - {shared} h; };';
+    const singleReference = 'hierarchy h { a; }; dimension d { d - {shared} h; };';
     component.form.controls.solution.setValue(singleReference);
     expect(component.form.controls.solution.hasError('dfmSyntax')).toBe(true);
 
     component.form.controls.solution.setValue(
-      'hierarchy h { a; }; dimension d { x - {shared} h; y - {shared} h; };'
+      'hierarchy h { a; }; dimension d { d - x - {shared} h; d - y - {shared} h; };'
     );
     expect(component.form.controls.solution.valid).toBe(true);
 
