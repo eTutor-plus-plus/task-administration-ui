@@ -26,8 +26,14 @@ export interface DfmGraph {
  */
 export interface DfmError {
   message: string;
+  code?: string;
   line: number | null;
   column: number | null;
+  /** One-based, exclusive end; equal to the start for an insertion. */
+  endLine?: number;
+  endColumn?: number;
+  sourceFragment?: string;
+  suggestedCorrection?: string;
 }
 
 /**

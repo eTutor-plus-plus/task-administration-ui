@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 
-import { isValidDfmSyntax } from './dfm-syntax.validator';
+import { getDfmSyntaxIssue, isValidDfmSyntax } from './dfm-syntax.validator';
 
 // The sources belong to the graph fixtures that were produced by the real DFM parser, so they are all valid.
 const FIXTURE_DIRECTORY = join(__dirname, 'testdata', 'graph-fixtures');
@@ -10,6 +10,36 @@ const validModels = readdirSync(FIXTURE_DIRECTORY)
   .map(file => [file.replace(/\.dfm$/, ''), readFileSync(join(FIXTURE_DIRECTORY, file), 'utf8')]);
 
 describe('isValidDfmSyntax', () => {
+  it.each([
+    ['DECLARATION', 'fact F { a; }', 'dimension D { D; };'],
+    ['CONNECTION', 'Sales - Time', 'Sales - Place;'],
+    ['FACT_FIELD', 'fact F { amount', '};'],
+    ['CHAIN', 'dimension D { D - (day)', '};'],
+    ['CHAIN', 'dimension D { D - day', 'd - week; };']
+  ])('places a missing semicolon (%s) before trailing whitespace and comments', (context, first, rest) => {
+    const source = `// model\r\n\r\n${first}   // comment\r\n\r\n${rest}`;
+    expect(getDfmSyntaxIssue(source)).toMatchObject({
+      code: `EXPECTED_SEMICOLON_${context}`,
+      line: 3, column: first.length + 1, endLine: 3, endColumn: first.length + 1
+    });
+  });
+
+  it('reports the actual token for a missing connector rather than assuming a new chain', () => {
+    expect(getDfmSyntaxIssue('dimension D { D // comment\n\n  month; };')).toEqual({
+      line: 3, column: 3, endLine: 3, endColumn: 8
+    });
+  });
+
+  it.each([
+    'dimension D { D - a -> b -> a; D -> b; };',
+    'dimension D { D - x - y; D - x; };',
+    'dimension D { D (-) ; };',
+    'dimension D { D - {descriptive} label = category; };',
+    'dimension D { D; }; dimension d { d; };'
+  ])('rejects invalid chains or declarations even in fragments: %s', source => {
+    expect(isValidDfmSyntax(source, {fragment: true})).toBe(false);
+  });
+
   it.each(validModels)('should accept the valid model "%s"', (_, source) => {
     expect(isValidDfmSyntax(source)).toBe(true);
   });

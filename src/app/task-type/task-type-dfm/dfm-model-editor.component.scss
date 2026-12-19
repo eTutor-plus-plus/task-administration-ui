@@ -1,3 +1,24 @@
+.dfm-position {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.dfm-preview-errors code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+:host ::ng-deep .dfm-invalid {
+  border-bottom: 2px solid var(--red-500);
+}
+
+:host ::ng-deep .dfm-insertion {
+  border-left: 2px solid var(--red-500);
+}
+
 .dfm-resizable-editor {
   display: block;
   width: 100%;

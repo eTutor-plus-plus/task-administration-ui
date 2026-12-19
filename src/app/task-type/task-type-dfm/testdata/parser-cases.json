@@ -5,9 +5,10 @@
     "valid": true
   },
   {
-    "name": "valid model with unconnected dimension",
+    "name": "unconnected dimension with a fact",
     "dfm": "fact A { x; };\ndimension T { t - u; };\n",
-    "valid": true
+    "valid": false,
+    "fragmentValid": true
   },
   {
     "name": "keywords in upper case",
@@ -37,27 +38,27 @@
   {
     "name": "dimension connected twice to the same fact",
     "dfm": "fact A { x; };\ndimension T { t - u; };\nA - T;\nA - T;\n",
-    "valid": true
+    "valid": false
   },
   {
     "name": "duplicate dimension declarations used by one fact",
     "dfm": "fact A { x; };\ndimension T { t - u; };\ndimension T { t - u; };\nA - T;\nA - T;\n",
-    "valid": true
+    "valid": false
   },
   {
     "name": "dangling connector in a hierarchy",
     "dfm": "fact A { x; };\ndimension T { t - ; };\nA - T;\n",
-    "valid": true
+    "valid": false
   },
   {
     "name": "empty dimension",
     "dfm": "fact A { x; };\ndimension T { };\nA - T;\n",
-    "valid": true
+    "valid": false
   },
   {
     "name": "empty hierarchy",
     "dfm": "fact A { x; };\ndimension T { ; };\nA - T;\n",
-    "valid": true
+    "valid": false
   },
   {
     "name": "connection before declarations",
@@ -177,7 +178,8 @@
   {
     "name": "statement commented out",
     "dfm": "fact A { x; };\ndimension T { t - u; };\n// A - T;\n",
-    "valid": true
+    "valid": false,
+    "fragmentValid": true
   },
   {
     "name": "comment swallows terminating semicolon",
@@ -317,7 +319,8 @@
   {
     "name": "unreferenced hierarchy declaration",
     "dfm": "hierarchy h { a - b; };\n",
-    "valid": true
+    "valid": false,
+    "fragmentValid": true
   },
   {
     "name": "hierarchy and dimension with the same name",
@@ -372,7 +375,8 @@
   {
     "name": "recursive connection in a hierarchy declaration",
     "dfm": "hierarchy h { x -> x; };",
-    "valid": true
+    "valid": false,
+    "fragmentValid": true
   },
   {
     "name": "recursive connection in the middle of a chain",
@@ -522,27 +526,30 @@
   {
     "name": "hierarchy referencing another hierarchy",
     "dfm": "hierarchy h { a - {cross} g; a - c - {cross} g; };\nhierarchy g { b - d; };\n",
-    "valid": true
+    "valid": false,
+    "fragmentValid": true
   },
   {
     "name": "hierarchies referencing a common hierarchy",
     "dfm": "hierarchy t { t; };\nhierarchy a { a - {cross} t; };\nhierarchy b { b - {cross} t; };\nhierarchy r { r - {cross} a; r - {cross} b; };\nhierarchy s { s - {cross} a; s - {cross} b; };\n",
-    "valid": true
+    "valid": false,
+    "fragmentValid": true
   },
   {
     "name": "chains starting with the same level",
     "dfm": "hierarchy h { a - b; a - c; a = d; };\n",
-    "valid": true
+    "valid": false,
+    "fragmentValid": true
   },
   {
     "name": "hierarchy chain without closing semicolon",
     "dfm": "hierarchy h { a - b };\n",
-    "valid": true
+    "valid": false
   },
   {
     "name": "hierarchy starting with a descriptive level",
     "dfm": "hierarchy h { {descriptive} a - b; a - c; };\n",
-    "valid": true
+    "valid": false
   },
   {
     "name": "reference to an undeclared hierarchy",
@@ -592,7 +599,8 @@
   {
     "name": "chain starting with a level in different case",
     "dfm": "hierarchy h { a - b; A - c; };\n",
-    "valid": true
+    "valid": false,
+    "fragmentValid": true
   },
   {
     "name": "empty hierarchy declaration",
@@ -635,7 +643,8 @@
   {
     "name": "hierarchy referenced once in a dimension and once in a hierarchy",
     "dfm": "hierarchy h { a; };\nhierarchy g { b - {cross} h; };\ndimension x { x - {cross} h; };\n",
-    "valid": true
+    "valid": false,
+    "fragmentValid": true
   },
   {
     "name": "hierarchy referenced twice in one dimension",
@@ -656,8 +665,7 @@
   {
     "name": "one reference connected twice with the same connection",
     "dfm": "fact F { x; };\nhierarchy h { a; };\ndimension h { {shared} h; };\nF - h;\nF - h;\n",
-    "valid": false,
-    "fragmentValid": true
+    "valid": false
   },
   {
     "name": "reference in a dimension without a fact connection",
@@ -684,8 +692,7 @@
   {
     "name": "identical level connections count once",
     "dfm": "hierarchy h { a; };\ndimension x { x - {shared} h; x - {shared} h; };\n",
-    "valid": false,
-    "fragmentValid": true
+    "valid": false
   },
   {
     "name": "hierarchy without name",
@@ -735,12 +742,13 @@
   {
     "name": "convergence with repeated prefix",
     "dfm": "dimension T { t - a -> c; t - a -> c; t - b -> c; };\n",
-    "valid": true
+    "valid": false
   },
   {
     "name": "convergence in a hierarchy declaration",
     "dfm": "hierarchy h { a - b -> d; a - c -> d; };\n",
-    "valid": true
+    "valid": false,
+    "fragmentValid": true
   },
   {
     "name": "single convergence",
@@ -865,7 +873,8 @@
   {
     "name": "level name in a dimension and in a hierarchy it does not use",
     "dfm": "hierarchy h { a - b; };\ndimension b { b - c; };\n",
-    "valid": true
+    "valid": false,
+    "fragmentValid": true
   },
   {
     "name": "same level names in different dimensions",

@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormControl } from '@angular/forms';
 import { MessageService } from 'primeng/api';
+import type { editor } from 'monaco-editor';
 
 import { DfmModelEditorComponent } from './dfm-model-editor.component';
 import { DfmGraphComponent } from './dfm-graph.component';
@@ -160,6 +161,35 @@ describe('DfmModelEditorComponent', () => {
 
     expect(component.preview.graph).toBeNull();
     expect(component.preview.errors).toEqual(errors);
+  });
+
+  it('marks exclusive ranges and insertion points and ignores stale positions', async () => {
+    const errors = [
+      {message: 'Token', line: 1, column: 1, endLine: 1, endColumn: 4},
+      {message: 'Missing ;', line: 1, column: 4, endLine: 1, endColumn: 4}
+    ];
+    const set = jest.fn();
+    const setSelection = jest.fn();
+    const onDidChangeModelContent = jest.fn().mockReturnValue({dispose: jest.fn()});
+    const instance = {
+      createDecorationsCollection: () => ({set}), onDidChangeModelContent,
+      getModel: () => ({getLineCount: () => 1, getLineMaxColumn: () => 4}),
+      setSelection, focus: jest.fn(), revealRangeInCenterIfOutsideViewport: jest.fn()
+    };
+    control.setValue('abc');
+    component.initEditor(instance as unknown as editor.IStandaloneCodeEditor);
+    jest.spyOn(TestBed.inject(DfmService), 'parse').mockRejectedValue(new DfmParseError(errors));
+    await component.check();
+    expect(set.mock.calls.at(-1)[0]).toHaveLength(2);
+    component.selectIssue(errors[0]);
+    expect(setSelection).toHaveBeenCalledWith({startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 4});
+    component.selectIssue(errors[1]);
+    expect(setSelection).toHaveBeenLastCalledWith({startLineNumber: 1, startColumn: 4, endLineNumber: 1, endColumn: 4});
+    control.setValue('new');
+    onDidChangeModelContent.mock.calls[0][0]();
+    component.selectIssue(errors[0]);
+    expect(set).toHaveBeenLastCalledWith([]);
+    expect(setSelection).toHaveBeenCalledTimes(2);
   });
 
   it('should request the errors again when the language changes', async () => {

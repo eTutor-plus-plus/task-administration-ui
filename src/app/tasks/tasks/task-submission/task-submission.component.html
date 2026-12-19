@@ -28,27 +28,35 @@
 @if (gradingResult && gradingResult.grading) {
   <div class="surface-border border-top-1 opacity-50 mb-4"></div>
   <table class="result-table mb-3">
-    <tr>
-      <th scope="row" transloco="submission.fields.maxPoints"></th>
-      <td>{{ gradingResult.grading.maxPoints }}</td>
-    </tr>
-    <tr>
-      <th scope="row" transloco="submission.fields.points"></th>
-      <td>{{ gradingResult.grading.points }}</td>
-    </tr>
-    <tr>
-      <th scope="row" transloco="submission.fields.generalFeedback"></th>
-      <td [innerHTML]="gradingResult.grading.generalFeedback"></td>
-    </tr>
+    @if (!syntaxOnly) {
+      <tr>
+        <th scope="row" transloco="submission.fields.maxPoints"></th>
+        <td>{{ gradingResult.grading.maxPoints }}</td>
+      </tr>
+      <tr>
+        <th scope="row" transloco="submission.fields.points"></th>
+        <td>{{ gradingResult.grading.points }}</td>
+      </tr>
+      <tr>
+        <th scope="row" transloco="submission.fields.generalFeedback"></th>
+        @if (isDfm) {
+          <td class="dfm-summary">{{ gradingResult.grading.generalFeedback }}</td>
+        } @else {
+          <td [innerHTML]="gradingResult.grading.generalFeedback"></td>
+        }
+      </tr>
+    }
     <tr>
       <th scope="row" transloco="submission.fields.criteria"></th>
       <td>
         <table class="criteria-table">
-          @for (criterion of gradingResult.grading.criteria; track criterion.name) {
+          @for (criterion of gradingResult.grading.criteria; track $index) {
             <tr>
               <th scope="row">{{ criterion.name }}</th>
-              <td>{{ criterion.points }}</td>
-              <td [innerHTML]="trustHtml(criterion.feedback)"></td>
+              @if (!syntaxOnly) {
+                <td>{{ criterion.points }}</td>
+              }
+              <td [class.dfm-feedback]="isDfm" [innerHTML]="trustHtml(criterion.feedback)"></td>
               <td><i [ngClass]="{
                 'pi-check text-green-500': criterion.passed,
                 'pi-times text-red-500': !criterion.passed

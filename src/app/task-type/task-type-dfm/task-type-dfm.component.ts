@@ -18,7 +18,7 @@ import { InputTextModule } from 'primeng/inputtext';
 
 import { TaskTypeFormComponent } from '../task-type-form.component';
 import { TaskForm } from '../task.form';
-import { isValidDfmSyntax } from './dfm-syntax.validator';
+import { getDfmSyntaxIssue } from './dfm-syntax.validator';
 import { DfmModelEditorComponent } from './dfm-model-editor.component';
 
 interface TaskTypeForm {
@@ -93,7 +93,7 @@ export class TaskTypeDfmComponent extends TaskTypeFormComponent<TaskTypeForm> im
     this.form.addControl('solution', new FormControl<string | null>(null, [
       this.nonBlankValidator,
       Validators.maxLength(5000),
-      this.dfmSyntaxValidator
+      this.dfmSyntaxValidator(false)
     ]));
     this.form.addControl('evaluationCriteria', this.evaluationCriteria);
   }
@@ -140,7 +140,7 @@ export class TaskTypeDfmComponent extends TaskTypeFormComponent<TaskTypeForm> im
       subtree: new FormControl<string | null>(value?.subtree ?? '', [
         this.nonBlankValidator,
         Validators.maxLength(5000),
-        this.dfmFragmentSyntaxValidator
+        this.dfmSyntaxValidator(true)
       ]),
       partialSolution: new FormControl<boolean | null>(value?.partialSolution ?? false),
       allowIncorrectFactClass: new FormControl<boolean | null>(value?.allowIncorrectFactClass ?? false)
@@ -150,20 +150,15 @@ export class TaskTypeDfmComponent extends TaskTypeFormComponent<TaskTypeForm> im
   private readonly nonBlankValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
     typeof control.value === 'string' && control.value.trim().length > 0 ? null : {required: true};
 
-  private readonly dfmSyntaxValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
-    const value = control.value;
-    if (typeof value !== 'string' || value.trim().length === 0)
-      return null;
-    return isValidDfmSyntax(value) ? null : {dfmSyntax: true};
-  };
-
-  // an evaluation criterion is a part of a model, so it may reference a hierarchy only once
-  private readonly dfmFragmentSyntaxValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
-    const value = control.value;
-    if (typeof value !== 'string' || value.trim().length === 0)
-      return null;
-    return isValidDfmSyntax(value, {fragment: true}) ? null : {dfmSyntax: true};
-  };
+  private dfmSyntaxValidator(fragment: boolean): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const value = control.value;
+      if (typeof value !== 'string' || value.trim().length === 0)
+        return null;
+      const issue = getDfmSyntaxIssue(value, {fragment});
+      return issue ? {dfmSyntax: issue} : null;
+    };
+  }
 
   private pointsTotalValidator(): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {

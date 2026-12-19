@@ -37,6 +37,7 @@ describe('DfmModelEditorComponent template', () => {
         TranslocoTestingModule.forRoot({
           langs: {en: {taskTypes: {dfm: {
             fields: {checkSubmodel: 'Check submodel'},
+            errors: {invalidSyntax: 'Local error'},
             check: {valid: 'Submodel is valid', outdated: 'Check result is outdated'},
             graph: {position: 'line {{line}}, column {{column}}'}
           }}}},
@@ -88,10 +89,57 @@ describe('DfmModelEditorComponent template', () => {
     expect(fixture.nativeElement.textContent).toContain('Check result is outdated');
   });
 
+  it('shows the local syntax issue only after the hammer was used for the current content', async () => {
+    const issue = {line: 1, column: 1};
+    component.control.setErrors({dfmSyntax: issue});
+    component.control.markAsDirty();
+    fixture.detectChanges();
+    expect(component.localIssue).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Local error');
+
+    await component.check();
+    fixture.detectChanges();
+    expect(component.localIssue).toBe(issue);
+    expect(fixture.nativeElement.textContent).toContain('Local error');
+
+    component.control.setValue('dimension D { D - x; };');
+    component.control.setErrors({dfmSyntax: issue});
+    fixture.detectChanges();
+    expect(component.localIssue).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Local error');
+  });
+
   it('disables the hammer for blank content', () => {
     component.control.setValue('  ');
     fixture.detectChanges();
     const hammer = fixture.nativeElement.querySelector('button[aria-label="Check submodel"]') as HTMLButtonElement;
     expect(hammer.disabled).toBe(true);
   });
+
+  it.each(['solution', 'submodel'] as const)(
+    'prefers current server errors without showing source or correction excerpts in the %s field',
+    async kind => {
+      component.kind = kind;
+      component.control.setErrors({dfmSyntax: {line: 1, column: 1}});
+      component.control.markAsDirty();
+      const error = new DfmParseError([{
+        message: 'Missing semicolon', line: 1, column: 16, endLine: 1, endColumn: 16,
+        sourceFragment: '<b>D</b>', suggestedCorrection: '<b>D</b>;'
+      }]);
+      if (kind === 'solution')
+        parse.mockRejectedValue(error);
+      else
+        validateFragment.mockRejectedValue(error);
+      await component.check();
+      fixture.detectChanges();
+      const root = fixture.nativeElement;
+      expect(root.textContent).toContain('Missing semicolon');
+      expect(root.textContent).not.toContain('Local error');
+      expect(root.textContent).not.toContain('<b>D</b>');
+      expect(root.textContent).not.toContain('Source:');
+      expect(root.textContent).not.toContain('Suggested correction:');
+      expect(root.querySelector('code b')).toBeNull();
+      expect(component.control.value).toBe('dimension D { D; };');
+    }
+  );
 });

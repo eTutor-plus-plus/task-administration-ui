@@ -110,6 +110,21 @@ describe('DfmService', () => {
     expect(error).not.toBeInstanceOf(DfmParseError);
   });
 
+  it('preserves diagnostic metadata but ignores malformed optional fields', async () => {
+    jest.spyOn(console, 'error').mockImplementation();
+    const diagnostic = {
+      message: 'Expected ;', code: 'EXPECTED_SEMICOLON_CONNECTION', line: 1, column: 6,
+      endLine: 1, endColumn: 6, sourceFragment: 'F - D', suggestedCorrection: 'F - D;'
+    };
+    const promise = service.parse('F - D');
+    httpTestingController.expectOne('http://localhost/api/forward/dfm/api/dfm/parse')
+      .flush({errors: [diagnostic, {
+        message: 'Invalid', line: 2, column: 3, endLine: 1, endColumn: 1, sourceFragment: 5, suggestedCorrection: {}
+      }]}, {status: 400, statusText: 'Bad Request'});
+    const error = await promise.catch(e => e);
+    expect(error.errors).toEqual([diagnostic, {message: 'Invalid', line: 2, column: 3}]);
+  });
+
   it('should reject a graph containing a multiple recursive connection', async () => {
     jest.spyOn(console, 'error').mockImplementation();
     const graph: DfmGraph = {

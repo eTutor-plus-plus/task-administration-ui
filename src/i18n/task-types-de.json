@@ -331,6 +331,11 @@
       },
       "errors": {
         "invalidSyntax": "Bitte geben Sie ein syntaktisch gültiges DFM-Modell ein.",
+        "EXPECTED_SEMICOLON_DECLARATION": "Nach der Deklaration wurde ';' erwartet.",
+        "EXPECTED_SEMICOLON_CHAIN": "Nach der Kette wurde ';' erwartet.",
+        "EXPECTED_SEMICOLON_FACT_FIELD": "Nach dem Faktfeld wurde ';' erwartet.",
+        "EXPECTED_SEMICOLON_CONNECTION": "Die Verbindung zwischen dem Fakt '{{fact}}' und der Dimension '{{dimension}}' muss mit einem Semikolon ';' enden.",
+        "outdated": "Diese Fehler beziehen sich auf einen früheren Stand. Prüfen Sie das Modell erneut.",
         "pointsTotalMismatch": "Die Summe der Kriterienpunkte muss den maximalen Punkten der Aufgabe entsprechen.",
         "copyToClipboard": "Der Text konnte nicht in die Zwischenablage kopiert werden.",
         "preview": "Das DFM-Modell konnte nicht geprüft werden. Bitte versuchen Sie es später erneut.",

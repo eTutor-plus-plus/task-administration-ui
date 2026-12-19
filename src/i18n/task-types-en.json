@@ -325,6 +325,11 @@
       },
       "errors": {
         "invalidSyntax": "Please enter a syntactically valid DFM model.",
+        "EXPECTED_SEMICOLON_DECLARATION": "Expected ';' after declaration.",
+        "EXPECTED_SEMICOLON_CHAIN": "Expected ';' after the chain.",
+        "EXPECTED_SEMICOLON_FACT_FIELD": "Expected ';' after fact field.",
+        "EXPECTED_SEMICOLON_CONNECTION": "The connection between fact '{{fact}}' and dimension '{{dimension}}' must end with a semicolon ';'.",
+        "outdated": "These errors refer to an earlier version. Check the model again.",
         "pointsTotalMismatch": "The sum of criterion points must equal the task's maximum points.",
         "copyToClipboard": "The text could not be copied to the clipboard.",
         "preview": "The DFM model could not be checked. Please try again later.",

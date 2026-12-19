@@ -1,8 +1,19 @@
-type TokenKind = 'word' | '{' | '}' | ';' | '-' | '=' | '->' | '(' | ')' | '[' | ']' | 'end';
+type TokenKind = 'word' | '{' | '}' | ';' | '-' | '=' | '->' | '(' | ')' | '[' | ']' | 'end' | 'invalid';
 
 interface Token {
   kind: TokenKind;
   value: string;
+  offset: number;
+}
+
+export interface DfmSyntaxIssue {
+  line: number | null;
+  column: number | null;
+  endLine?: number;
+  endColumn?: number;
+  code?: string;
+  fact?: string;
+  dimension?: string;
 }
 
 interface HierarchyReference {
@@ -29,23 +40,35 @@ const SUPPLEMENTARY_CHARACTER = /[\u{10000}-\u{10FFFF}]/u;
  * unique names and convergences apply to fragments as well.
  */
 export function isValidDfmSyntax(source: string, options: {fragment?: boolean} = {}): boolean {
-  if (!source.trim())
-    return false;
-
-  const tokens = tokenize(source);
-  // comment-only input contains no declarations and is rejected like empty input
-  return tokens !== null && tokens.length > 1 && new DfmSyntaxParser(tokens, !options.fragment).parse();
+  return getDfmSyntaxIssue(source, options) === null;
 }
 
-function tokenize(source: string): Token[] | null {
+/** First local issue only. The task app supplies the authoritative, localized diagnostics. */
+export function getDfmSyntaxIssue(source: string, options: {fragment?: boolean} = {}): DfmSyntaxIssue | null {
+  const tokens = tokenize(source);
+  const parser = new DfmSyntaxParser(tokens, source, !options.fragment);
+  if (tokens.length > 1 && parser.parse())
+    return null;
+  if (!parser.issue)
+    return {line: null, column: null};
+  const {offset, length, ...details} = parser.issue;
+  const before = source.slice(0, offset);
+  const line = before.split('\n').length;
+  const column = offset - before.lastIndexOf('\n');
+  return {...details, line, column, endLine: line, endColumn: column + length};
+}
+
+function tokenize(source: string): Token[] {
   const tokens: Token[] = [];
   let position = 0;
 
   while (position < source.length) {
     TOKEN_PATTERN.lastIndex = position;
     const match = TOKEN_PATTERN.exec(source);
-    if (!match)
-      return null;
+    if (!match) {
+      tokens.push({kind: 'invalid', value: source[position], offset: position});
+      break;
+    }
 
     position = TOKEN_PATTERN.lastIndex;
     const value = match[0];
@@ -54,15 +77,13 @@ function tokenize(source: string): Token[] | null {
 
     let kind: TokenKind;
     if (WORD_PATTERN.test(value)) {
-      if (SUPPLEMENTARY_CHARACTER.test(value))
-        return null;
-      kind = 'word';
+      kind = SUPPLEMENTARY_CHARACTER.test(value) ? 'invalid' : 'word';
     } else
       kind = value as TokenKind;
-    tokens.push({kind, value});
+    tokens.push({kind, value, offset: match.index});
   }
 
-  tokens.push({kind: 'end', value: ''});
+  tokens.push({kind: 'end', value: '', offset: source.length});
   return tokens;
 }
 
@@ -80,6 +101,7 @@ interface LevelContainer {
   // every chain of a dimension starts with the name of the dimension (a reference counts by its name)
   startsWithOwnName: boolean;
   levels: Set<string>;
+  chainParts: Set<string>;
   // the hierarchies the container refers to with {shared} or {cross}
   references: string[];
   // target level -> source level -> whether each connection is a convergence
@@ -88,7 +110,7 @@ interface LevelContainer {
 
 function levelContainer(kind: 'dimension' | 'hierarchy', name: string): LevelContainer {
   return {
-    kind, name, startsWithOwnName: true, levels: new Set<string>(), references: [],
+    kind, name, startsWithOwnName: true, levels: new Set<string>(), references: [], chainParts: new Set<string>(),
     incoming: new Map<string, Map<string, boolean[]>>()
   };
 }
@@ -101,6 +123,7 @@ interface DimensionDeclaration {
 }
 
 class DfmSyntaxParser {
+  issue?: {offset: number; length: number; code?: string; fact?: string; dimension?: string};
   private position = 0;
   private factName: string | null = null;
   private readonly dimensions: DimensionDeclaration[] = [];
@@ -112,11 +135,13 @@ class DfmSyntaxParser {
   private readonly levelConnections: Array<{target: string; key: string}> = [];
   private readonly connections: Array<{fact: string; dimension: string; descriptor: string}> = [];
 
-  constructor(private readonly tokens: Token[], private readonly complete: boolean) {
+  constructor(private readonly tokens: Token[], private readonly source: string, private readonly complete: boolean) {
   }
 
   parse(): boolean {
     while (!this.is('end')) {
+      const start = this.position;
+      let connection = false;
       if (this.acceptWord('fact')) {
         if (!this.parseFact())
           return false;
@@ -126,11 +151,13 @@ class DfmSyntaxParser {
       } else if (this.acceptWord('hierarchy')) {
         if (!this.parseHierarchyDeclaration())
           return false;
-      } else if (!this.parseConnection()) {
-        return false;
+      } else {
+        connection = true;
+        if (!this.parseConnection())
+          return false;
       }
 
-      if (!this.expect(';'))
+      if (!this.semicolon(connection ? 'CONNECTION' : 'DECLARATION', start))
         return false;
     }
 
@@ -142,22 +169,42 @@ class DfmSyntaxParser {
       incoming.set(hierarchy, (incoming.get(hierarchy) ?? new Set<string>()).add(key));
     this.levelConnections.forEach(({target, key}) => addIncoming(target, key));
 
-    // a connection belongs to the first dimension of that name without a fact, or to one of the same fact
+    const connected = new Set<string>();
     const resolved = this.connections.every(connection => {
       if (connection.fact !== this.factName)
         return false;
-      const dimension = this.dimensions.find(candidate => candidate.name === connection.dimension && candidate.owner === null)
-        ?? this.dimensions.find(candidate => candidate.name === connection.dimension && candidate.owner === connection.fact);
-      if (!dimension)
+      const dimension = this.dimensions.find(candidate => candidate.name === connection.dimension);
+      const key = `${connection.dimension}|${connection.descriptor}`;
+      if (!dimension || connected.has(key))
         return false;
+      connected.add(key);
       dimension.owner = connection.fact;
       if (dimension.firstChainReference !== null)
         addIncoming(dimension.firstChainReference, `fact|${connection.fact}|${connection.descriptor}`);
       return true;
     });
     return resolved && this.hasEnoughConnections(incoming)
-      && this.containers.every(container => this.hasValidLevelConnections(container)
+      && (!this.complete || this.factName === null || this.dimensions.every(dimension => dimension.owner !== null))
+      && this.containers.every(container => this.hasValidLevelConnections(container) && this.isAcyclic(container)
         && this.hasUniqueLevelNames(container) && this.hasValidFactAndDimensionNames(container));
+  }
+
+  // Peel off levels without successors, ignoring recursive connections (not in incoming).
+  private isAcyclic(container: LevelContainer): boolean {
+    const counts = new Map([...container.levels].map(level => [level, 0]));
+    for (const sources of container.incoming.values())
+      for (const source of sources.keys())
+        counts.set(source, (counts.get(source) ?? 0) + 1);
+    const leaves = [...container.levels].filter(level => counts.get(level) === 0);
+    for (const leaf of leaves) {
+      for (const source of container.incoming.get(leaf)?.keys() ?? []) {
+        const count = (counts.get(source) ?? 0) - 1;
+        counts.set(source, count);
+        if (!count)
+          leaves.push(source);
+      }
+    }
+    return leaves.length === container.levels.size;
   }
 
   // no level is named like the fact; every chain of a dimension starts with the name of the dimension, which is used
@@ -208,7 +255,7 @@ class DfmSyntaxParser {
   private hasEnoughConnections(incoming: Map<string, Set<string>>): boolean {
     if (!this.complete)
       return true;
-    return this.hierarchyReferences.every(reference => (incoming.get(reference.name)?.size ?? 0) >= MIN_CONNECTIONS);
+    return [...this.hierarchyDeclarations].every(name => (incoming.get(name)?.size ?? 0) >= MIN_CONNECTIONS);
   }
 
   private parseFact(): boolean {
@@ -229,7 +276,7 @@ class DfmSyntaxParser {
       if (!field || fields.has(field))
         return false;
       fields.add(field);
-      if (!this.expect(';'))
+      if (!this.semicolon('FACT_FIELD'))
         return false;
     }
     return true;
@@ -237,7 +284,7 @@ class DfmSyntaxParser {
 
   private parseDimension(): boolean {
     const name = this.takeName();
-    if (name === null || !this.expect('{'))
+    if (name === null || !this.expect('{') || this.dimensions.some(dimension => dimension.name === name))
       return false;
 
     const dimension: DimensionDeclaration = {name, firstChainReference: null, owner: null};
@@ -245,9 +292,6 @@ class DfmSyntaxParser {
     const container = `dimension:${this.dimensions.length}`;
     const levels = levelContainer('dimension', name);
     this.containers.push(levels);
-    if (this.accept('}'))
-      return true;
-
     let first = true;
     while (true) {
       const chain = this.parseHierarchy(null, container, levels);
@@ -255,15 +299,15 @@ class DfmSyntaxParser {
         return false;
       if (first && chain.headIsReference)
         dimension.firstChainReference = chain.head;
-      // an empty chain has no first level to compare
-      if (chain.head !== null && chain.head !== name)
+      if (chain.head !== name)
         levels.startsWithOwnName = false;
       first = false;
-      this.accept(';');
+      if (!this.semicolon('CHAIN'))
+        return false;
       if (this.accept('}'))
         return true;
       if (this.is('end'))
-        return false;
+        return this.unexpected();
     }
   }
 
@@ -283,7 +327,8 @@ class DfmSyntaxParser {
       if (entry !== null && entry !== chain.head)
         return false;
       entry = chain.head;
-      this.accept(';');
+      if (!this.semicolon('CHAIN'))
+        return false;
     }
 
     if (this.hierarchyDeclarations.has(name))
@@ -301,6 +346,11 @@ class DfmSyntaxParser {
     let headIsReference = false;
     let previousName: string | null = null;
     let previousConnection = '';
+    const before = levels.chainParts.size;
+    if (this.is(';') || this.is('}')) {
+      this.unexpected();
+      return null;
+    }
     while (!this.is(';') && !this.is('}')) {
       const optionalLevel = this.accept('(');
       let marker: string | null = null;
@@ -311,6 +361,7 @@ class DfmSyntaxParser {
         if (!['descriptive', 'shared', 'cross'].includes(marker.toLowerCase()))
           return null;
       }
+      const nameToken = this.tokens[this.position];
       const name = this.takeName();
       if (!name)
         return null;
@@ -318,6 +369,10 @@ class DfmSyntaxParser {
         return null;
 
       const kind = marker?.toLowerCase();
+      const levelKey = `${name}|${kind ?? 'level'}|${optionalLevel}`;
+      levels.chainParts.add(levelKey);
+      if (previousName !== null)
+        levels.chainParts.add(`${previousName}|${previousConnection}|${levelKey}`);
       const reference = kind === 'shared' || kind === 'cross';
       if (!reference && previousName === name && !previousConnection.startsWith('CONVERGENCE|'))
         return null;
@@ -344,6 +399,16 @@ class DfmSyntaxParser {
       if (this.is(';') || this.is('}'))
         break;
 
+      const next = this.tokens[this.position];
+      if (next.kind === 'word' && next.value.toLowerCase() === head
+        && this.source.slice(nameToken.offset, next.offset).includes('\n')) {
+        this.semicolon('CHAIN');
+        return null;
+      }
+      if (kind === 'descriptive') {
+        this.unexpected();
+        return null;
+      }
       const optionalConnection = this.accept('(');
       previousName = name;
       const connector = this.parseConnector();
@@ -352,8 +417,12 @@ class DfmSyntaxParser {
       if (optionalConnection && !this.expect(')'))
         return null;
       previousConnection = `${connector}|${optionalConnection}`;
+      if (this.is(';') || this.is('}')) {
+        this.unexpected();
+        return null;
+      }
     }
-    return {head, headIsReference};
+    return levels.chainParts.size === before ? null : {head, headIsReference};
   }
 
   // every reference needs a declaration, a hierarchy is either shared or cross-dimensional, and declarations
@@ -391,8 +460,10 @@ class DfmSyntaxParser {
     if (this.accept('->'))
       return 'CONVERGENCE|';
     const opening = this.is('-') ? '-' : this.is('=') ? '=' : null;
-    if (opening === null)
+    if (opening === null) {
+      this.unexpected();
       return null;
+    }
     this.position++;
     if (!this.accept('['))
       return `${opening === '=' ? 'MULTIPLE' : 'SIMPLE'}|`;
@@ -413,7 +484,7 @@ class DfmSyntaxParser {
     const optional = this.accept('(');
     const opening = this.accept('-') ? '-' : this.accept('=') ? '=' : null;
     if (opening === null)
-      return false;
+      return this.unexpected();
     let label = '';
     if (this.accept('[')) {
       const text = this.takeName();
@@ -436,8 +507,10 @@ class DfmSyntaxParser {
   }
 
   private takeWord(): string | null {
-    if (!this.is('word'))
+    if (!this.is('word')) {
+      this.unexpected();
       return null;
+    }
     return this.tokens[this.position++].value;
   }
 
@@ -449,7 +522,37 @@ class DfmSyntaxParser {
   }
 
   private expect(kind: TokenKind): boolean {
-    return this.accept(kind);
+    if (this.accept(kind))
+      return true;
+    const previous = this.tokens[this.position - 1];
+    if (!this.is('invalid') && previous && (kind === '}' || kind === ')' || kind === ']')) {
+      this.issue = {offset: previous.offset + previous.value.length, length: 0};
+      return false;
+    }
+    return this.unexpected();
+  }
+
+  private unexpected(): false {
+    const token = this.tokens[this.position];
+    const previous = this.tokens[this.position - 1];
+    this.issue = token.kind === 'end' && previous
+      ? {offset: previous.offset + previous.value.length, length: 0}
+      : {offset: token.offset, length: token.value.length};
+    return false;
+  }
+
+  private semicolon(context: 'DECLARATION' | 'CONNECTION' | 'FACT_FIELD' | 'CHAIN', start = 0): boolean {
+    if (this.accept(';'))
+      return true;
+    if (this.is('invalid'))
+      return this.unexpected();
+    const previous = this.tokens[this.position - 1];
+    this.issue = {offset: previous.offset + previous.value.length, length: 0, code: `EXPECTED_SEMICOLON_${context}`};
+    if (context === 'CONNECTION') {
+      this.issue.fact = this.tokens[start].value;
+      this.issue.dimension = previous.value;
+    }
+    return false;
   }
 
   private accept(kind: TokenKind): boolean {

@@ -24,7 +24,17 @@
   background-color: var(--primary-50);
 }
 
+.dfm-summary {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .criteria-table {
+  .dfm-feedback {
+    max-width: 55vw;
+    overflow-x: auto;
+  }
+
   th {
     min-width: 7rem;
   }

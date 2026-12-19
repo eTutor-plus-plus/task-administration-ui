@@ -1,17 +1,18 @@
-import { Component, inject, Input } from '@angular/core';
+import { Component, inject, Input, OnDestroy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoPipe, TranslocoService } from '@ngneat/transloco';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
-import { editor } from 'monaco-editor';
+import type { editor, IDisposable, IRange } from 'monaco-editor';
 import { MonacoEditorModule } from 'ngx-monaco-editor-v2';
 
 import { getValidationErrorMessage } from '../../api';
 import { DfmError, DfmGraph, DfmParseError } from './dfm-graph.model';
 import { DfmGraphComponent } from './dfm-graph.component';
 import { DfmService } from './dfm.service';
+import type { DfmSyntaxIssue } from './dfm-syntax.validator';
 
 /**
  * The state of the graph preview of a DFM editor.
@@ -62,7 +63,7 @@ const TRANSLATION_KEYS: Record<DfmModelKind, { field: string; clear: string; cop
   templateUrl: './dfm-model-editor.component.html',
   styleUrl: './dfm-model-editor.component.scss'
 })
-export class DfmModelEditorComponent {
+export class DfmModelEditorComponent implements OnDestroy {
 
   /** The control containing the DFM model. */
   @Input({required: true}) control!: FormControl<string | null>;
@@ -93,6 +94,10 @@ export class DfmModelEditorComponent {
   private readonly messageService = inject(MessageService);
   private readonly dfmService = inject(DfmService);
   private requestId = 0;
+  private modelEditor?: editor.IStandaloneCodeEditor;
+  private highlights?: editor.IEditorDecorationsCollection;
+  private contentListener?: IDisposable;
+  private checked = false;
 
   constructor() {
     // the errors come from the task app in the language of the request, so they are requested again for the model
@@ -112,6 +117,62 @@ export class DfmModelEditorComponent {
 
   getError(): string {
     return getValidationErrorMessage(this.translationService, this.control, this.keys.field);
+  }
+
+  /**
+   * The local syntax issue of the checked model. It is only reported after the check was requested and the task app
+   * accepted the model, so that nothing is validated while typing.
+   */
+  get localIssue(): DfmSyntaxIssue | null {
+    if (!this.checked || this.preview.loading || this.preview.errors.length || this.preview.source !== this.control.value)
+      return null;
+    return this.control.getError('dfmSyntax');
+  }
+
+  initEditor(instance: editor.IStandaloneCodeEditor): void {
+    this.contentListener?.dispose();
+    this.modelEditor = instance;
+    this.highlights = instance.createDecorationsCollection();
+    this.contentListener = instance.onDidChangeModelContent(() => this.updateHighlights());
+    this.updateHighlights();
+  }
+
+  ngOnDestroy(): void {
+    this.requestId++;
+    this.contentListener?.dispose();
+  }
+
+  selectIssue(issue: DfmSyntaxIssue): void {
+    const range = this.issueRange(issue);
+    if (!range || !this.modelEditor)
+      return;
+    this.modelEditor.focus();
+    this.modelEditor.setSelection(range);
+    this.modelEditor.revealRangeInCenterIfOutsideViewport(range);
+  }
+
+  private issueRange(issue: DfmSyntaxIssue): IRange | null {
+    const model = this.modelEditor?.getModel();
+    if (!model || (issue !== this.localIssue && this.preview.source !== this.control.value))
+      return null;
+    const {line, column, endLine = line, endColumn = column} = issue;
+    if (!line || !column || !endLine || !endColumn || line > model.getLineCount() || endLine > model.getLineCount()
+        || column > model.getLineMaxColumn(line) || endColumn > model.getLineMaxColumn(endLine))
+      return null;
+    return {startLineNumber: line, startColumn: column, endLineNumber: endLine, endColumn};
+  }
+
+  private updateHighlights(): void {
+    if (!this.highlights)
+      return;
+    const issues = this.localIssue ? [this.localIssue] : this.preview.errors;
+    this.highlights.set(issues.flatMap(issue => {
+      const range = this.issueRange(issue);
+      if (!range)
+        return [];
+      const insertion = range.startLineNumber === range.endLineNumber && range.startColumn === range.endColumn;
+      return [{range, options: insertion ? {beforeContentClassName: 'dfm-insertion'} : {className: 'dfm-invalid'}}];
+    }));
   }
 
   clear(): void {
@@ -143,6 +204,8 @@ export class DfmModelEditorComponent {
   dismiss(): void {
     this.requestId++;
     Object.assign(this.preview, createPreview());
+    this.checked = false;
+    this.updateHighlights();
   }
 
   async download(graphComponent: DfmGraphComponent): Promise<void> {
@@ -166,9 +229,11 @@ export class DfmModelEditorComponent {
     const requestId = ++this.requestId;
     const language = this.translationService.getActiveLang();
     this.preview.loading = true;
+    this.checked = false;
     this.preview.source = source;
     this.preview.errors = [];
     this.preview.valid = false;
+    this.updateHighlights();
     try {
       if (this.kind === 'solution') {
         const graph = await this.dfmService.parse(source);
@@ -179,16 +244,20 @@ export class DfmModelEditorComponent {
         if (requestId === this.requestId)
           this.preview.valid = true;
       }
+      if (requestId === this.requestId)
+        this.checked = true;
     } catch (error) {
       if (requestId !== this.requestId)
         return;
       this.preview.graph = null;
+      this.checked = error instanceof DfmParseError;
       this.preview.errors = error instanceof DfmParseError
         ? error.errors
         : [{message: this.translationService.translate('taskTypes.dfm.errors.preview'), line: null, column: null}];
     } finally {
       if (requestId === this.requestId) {
         this.preview.loading = false;
+        this.updateHighlights();
         if (this.preview.errors.length && language !== this.translationService.getActiveLang())
           void this.loadPreview(source);
       }

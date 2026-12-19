@@ -4,12 +4,20 @@
       class="dfm-resizable-editor"
       [id]="inputId"
       [formControl]="control"
+      (onInit)="initEditor($event)"
       [options]="editorOptions"
       [style.height.px]="height"/>
     @if (control.dirty || control.touched) {
-      @if (control.hasError('dfmSyntax')) {
-        <small class="block mt-1 p-error" transloco="taskTypes.dfm.errors.invalidSyntax"></small>
-      } @else {
+      @if (localIssue; as issue) {
+        <small class="block mt-1 p-error">
+          {{ ('taskTypes.dfm.errors.' + (issue.code ?? 'invalidSyntax')) | transloco: {fact: issue.fact, dimension: issue.dimension} }}
+          @if (issue.line && issue.column) {
+            <button type="button" class="dfm-position" (click)="selectIssue(issue)">
+              {{ 'taskTypes.dfm.graph.position' | transloco: {line: issue.line, column: issue.column} }}
+            </button>
+          }
+        </small>
+      } @else if (!control.hasError('dfmSyntax')) {
         <small class="block mt-1 p-error">{{ getError() }}</small>
       }
     }
@@ -21,11 +29,18 @@
       <small class="block mt-2 text-green-600" role="status" transloco="taskTypes.dfm.check.valid"></small>
     }
     @if (preview.errors.length) {
+      @if (kind === 'solution' && preview.source !== control.value) {
+        <small class="block mt-2 text-color-secondary" transloco="taskTypes.dfm.errors.outdated"></small>
+      }
       <ul class="dfm-preview-errors mt-2 mb-0 pl-4 text-sm p-error" role="alert">
         @for (error of preview.errors; track $index) {
-          <li>
+          <li [attr.data-code]="error.code">
             {{ error.message }}
-            @if (error.line) {
+            @if (error.line && error.column && preview.source === control.value) {
+              <button type="button" class="dfm-position" (click)="selectIssue(error)">
+                {{ 'taskTypes.dfm.graph.position' | transloco: {line: error.line, column: error.column} }}
+              </button>
+            } @else if (error.line) {
               ({{ 'taskTypes.dfm.graph.position' | transloco: {line: error.line, column: error.column ?? '?'} }})
             }
           </li>

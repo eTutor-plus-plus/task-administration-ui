@@ -101,6 +101,8 @@ export class TaskSubmissionComponent implements OnInit {
    * The grading result.
    */
   gradingResult?: SubmissionDto;
+  syntaxOnly = false;
+  readonly isDfm: boolean;
 
   /**
    * The error result.
@@ -132,6 +134,7 @@ export class TaskSubmissionComponent implements OnInit {
     this.modes = ['RUN', 'DIAGNOSE', 'SUBMIT'];
     const inputLang = TaskTypeRegistry.getSubmissionInputLanguage(this.dialogConf.data.taskType);
     this.isSimpleInput = inputLang !== undefined;
+    this.isDfm = this.dialogConf.data.taskType === 'dfm';
 
     console.log("Language: " + inputLang)
     if(inputLang == 'jdbc'){
@@ -196,11 +199,13 @@ export class TaskSubmissionComponent implements OnInit {
         submission = JSON.parse(this.form.value.submission ?? '{}');
       }
 
+      const {mode, feedbackLevel} = this.form.getRawValue();
+      this.syntaxOnly = this.isDfm && feedbackLevel === 0;
       this.gradingResult = await this.taskService.submit({
         taskId: this.dialogConf.data.taskId,
         language: this.form.value.language!,
-        mode: this.form.value.mode!,
-        feedbackLevel: this.form.value.feedbackLevel!,
+        mode: mode!,
+        feedbackLevel: feedbackLevel!,
         submission: submission
       });
     } catch (err) {

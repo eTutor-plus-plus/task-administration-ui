@@ -71,12 +71,22 @@ export class DfmService {
       typeof (item as { message?: unknown }).message === 'string'))
       return null;
     return items.map(item => {
-      const {message, line, column} = item as { message: string; line?: unknown; column?: unknown };
-      return {
-        message,
-        line: typeof line === 'number' ? line : null,
-        column: typeof column === 'number' ? column : null
-      };
+      const {message, line, column, endLine, endColumn, code, sourceFragment, suggestedCorrection} = item as DfmError;
+      const coordinate = (value: unknown): value is number =>
+        typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+      const error: DfmError = {message, line: coordinate(line) ? line : null, column: coordinate(column) ? column : null};
+      if (coordinate(line) && coordinate(column) && coordinate(endLine) && coordinate(endColumn)
+        && (endLine > line || (endLine === line && endColumn >= column))) {
+        error.endLine = endLine;
+        error.endColumn = endColumn;
+      }
+      if (typeof code === 'string')
+        error.code = code;
+      if (typeof sourceFragment === 'string')
+        error.sourceFragment = sourceFragment;
+      if (typeof suggestedCorrection === 'string')
+        error.suggestedCorrection = suggestedCorrection;
+      return error;
     });
   }
 }
