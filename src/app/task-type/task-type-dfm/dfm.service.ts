@@ -27,15 +27,31 @@ export class DfmService {
    */
   async parse(source: string): Promise<DfmGraph> {
     console.info('[DfmService] Parsing DFM model');
+    return this.request<DfmGraph>('parse', source, graph => {
+      if (graph.edges.some(edge => edge.source === edge.target && edge.connectionType === 'MULTIPLE'))
+        throw new Error('Backend returned a multiple recursive connection.');
+    });
+  }
+
+  /**
+   * Validates a fragment as an evaluation criterion without creating a graph.
+   *
+   * @throws DfmParseError If the fragment is invalid; it contains all errors of the fragment.
+   */
+  async validateFragment(source: string): Promise<void> {
+    console.info('[DfmService] Validating DFM fragment');
+    await this.request<void>('parse-fragment', source);
+  }
+
+  private async request<T>(path: string, source: string, validate?: (response: T) => void): Promise<T> {
     try {
-      const graph = await firstValueFrom(this.http.post<DfmGraph>(
-        `${this.apiUrl}/api/forward/dfm/api/dfm/parse`,
+      const response = await firstValueFrom(this.http.post<T>(
+        `${this.apiUrl}/api/forward/dfm/api/dfm/${path}`,
         source,
         {headers: {'Content-Type': 'text/plain'}}
       ));
-      if (graph.edges.some(edge => edge.source === edge.target && edge.connectionType === 'MULTIPLE'))
-        throw new Error('Backend returned a multiple recursive connection.');
-      return graph;
+      validate?.(response);
+      return response;
     } catch (err) {
       console.error('[DfmService] Failed parsing DFM model', err);
       const errors = err instanceof HttpErrorResponse && (err.status === 400 || err.status === 413)

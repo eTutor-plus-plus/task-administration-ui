@@ -21,28 +21,31 @@ export interface DfmPreview {
   /** The model the preview was created for. */
   source: string | null;
   graph: DfmGraph | null;
+  /** Whether a submodel has been validated successfully. */
+  valid: boolean;
   /** The errors of the model; empty if the model is valid or has not been checked. */
   errors: DfmError[];
 }
 
 export type DfmModelKind = 'solution' | 'submodel';
 
-const TRANSLATION_KEYS: Record<DfmModelKind, { field: string; clear: string; copy: string }> = {
+const TRANSLATION_KEYS: Record<DfmModelKind, { field: string; clear: string; copy: string; check: string }> = {
   solution: {
     field: 'taskTypes.dfm.fields.solution',
     clear: 'taskTypes.dfm.fields.clearSolution',
-    copy: 'taskTypes.dfm.fields.copySolution'
+    copy: 'taskTypes.dfm.fields.copySolution',
+    check: 'taskTypes.dfm.fields.checkSolution'
   },
   submodel: {
     field: 'taskTypes.dfm.fields.subtree',
     clear: 'taskTypes.dfm.fields.clearSubmodel',
-    copy: 'taskTypes.dfm.fields.copySubmodel'
+    copy: 'taskTypes.dfm.fields.copySubmodel',
+    check: 'taskTypes.dfm.fields.checkSubmodel'
   }
 };
 
 /**
- * Editor for a DFM model (solution or submodel) with actions to clear and copy it.
- * Solutions can also be checked and shown as a graph preview.
+ * Editor for checking, clearing and copying DFM models. Solutions also have a graph preview.
  */
 @Component({
   selector: 'dke-dfm-model-editor',
@@ -89,6 +92,7 @@ export class DfmModelEditorComponent {
   private readonly translationService = inject(TranslocoService);
   private readonly messageService = inject(MessageService);
   private readonly dfmService = inject(DfmService);
+  private requestId = 0;
 
   constructor() {
     // the errors come from the task app in the language of the request, so they are requested again for the model
@@ -102,7 +106,7 @@ export class DfmModelEditorComponent {
         void this.loadPreview(this.preview.source);
     });
   }
-  get keys(): { field: string; clear: string; copy: string } {
+  get keys(): { field: string; clear: string; copy: string; check: string } {
     return TRANSLATION_KEYS[this.kind];
   }
 
@@ -127,7 +131,7 @@ export class DfmModelEditorComponent {
 
   async check(): Promise<void> {
     const source = this.control.value;
-    if (this.kind !== 'solution' || !source?.trim() || this.preview.loading)
+    if (!source?.trim() || this.preview.loading)
       return;
 
     await this.loadPreview(source);
@@ -137,6 +141,7 @@ export class DfmModelEditorComponent {
    * Hides the preview.
    */
   dismiss(): void {
+    this.requestId++;
     Object.assign(this.preview, createPreview());
   }
 
@@ -158,22 +163,39 @@ export class DfmModelEditorComponent {
   }
 
   private async loadPreview(source: string): Promise<void> {
+    const requestId = ++this.requestId;
+    const language = this.translationService.getActiveLang();
     this.preview.loading = true;
     this.preview.source = source;
     this.preview.errors = [];
+    this.preview.valid = false;
     try {
-      this.preview.graph = await this.dfmService.parse(source);
+      if (this.kind === 'solution') {
+        const graph = await this.dfmService.parse(source);
+        if (requestId === this.requestId)
+          this.preview.graph = graph;
+      } else {
+        await this.dfmService.validateFragment(source);
+        if (requestId === this.requestId)
+          this.preview.valid = true;
+      }
     } catch (error) {
+      if (requestId !== this.requestId)
+        return;
       this.preview.graph = null;
       this.preview.errors = error instanceof DfmParseError
         ? error.errors
         : [{message: this.translationService.translate('taskTypes.dfm.errors.preview'), line: null, column: null}];
     } finally {
-      this.preview.loading = false;
+      if (requestId === this.requestId) {
+        this.preview.loading = false;
+        if (this.preview.errors.length && language !== this.translationService.getActiveLang())
+          void this.loadPreview(source);
+      }
     }
   }
 }
 
 function createPreview(): DfmPreview {
-  return {loading: false, source: null, graph: null, errors: []};
+  return {loading: false, source: null, graph: null, valid: false, errors: []};
 }

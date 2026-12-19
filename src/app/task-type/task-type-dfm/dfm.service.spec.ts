@@ -47,6 +47,39 @@ describe('DfmService', () => {
     await expect(promise).resolves.toEqual(graph);
   });
 
+  it('should validate a fragment without requesting a graph', async () => {
+    const source = 'hierarchy h { a; }; dimension d { d - {shared} h; };';
+    const promise = service.validateFragment(source);
+    const req = httpTestingController.expectOne('http://localhost/api/forward/dfm/api/dfm/parse-fragment');
+
+    expect(req.request.method).toBe('POST');
+    expect(req.request.headers.get('Content-Type')).toBe('text/plain');
+    expect(req.request.body).toBe(source);
+    req.flush(null, {status: 204, statusText: 'No Content'});
+
+    await expect(promise).resolves.toBeUndefined();
+  });
+
+  it.each([400, 413])('should return fragment errors for status %s', async status => {
+    jest.spyOn(console, 'error').mockImplementation();
+    const promise = service.validateFragment('invalid');
+    httpTestingController.expectOne('http://localhost/api/forward/dfm/api/dfm/parse-fragment')
+      .flush({errors: [{message: 'Invalid fragment', line: 2, column: 3}]}, {status, statusText: 'Error'});
+
+    await expect(promise).rejects.toMatchObject({
+      errors: [{message: 'Invalid fragment', line: 2, column: 3}]
+    });
+  });
+
+  it('should propagate fragment transport errors', async () => {
+    jest.spyOn(console, 'error').mockImplementation();
+    const promise = service.validateFragment('dimension D { D; };');
+    httpTestingController.expectOne('http://localhost/api/forward/dfm/api/dfm/parse-fragment')
+      .flush('error', {status: 503, statusText: 'Service Unavailable'});
+
+    await expect(promise).rejects.not.toBeInstanceOf(DfmParseError);
+  });
+
   it('should throw a parse error with position for invalid models', async () => {
     jest.spyOn(console, 'error').mockImplementation();
 
@@ -134,5 +167,16 @@ describe('DfmService language', () => {
 
     const error = await promise.catch(e => e);
     expect(error.errors).toEqual([{message: 'Fehler', line: 1, column: 12}]);
+  });
+
+  it('should request fragment errors in the active language', async () => {
+    jest.spyOn(console, 'error').mockImplementation();
+    translocoService.setActiveLang('de');
+    const promise = service.validateFragment('fact F { a b; };');
+    const req = httpTestingController.expectOne('http://localhost/api/forward/dfm/api/dfm/parse-fragment');
+
+    expect(req.request.headers.get('Accept-Language')).toBe('de');
+    req.flush({errors: [{message: 'Fehler', line: 1, column: 12}]}, {status: 400, statusText: 'Bad Request'});
+    await expect(promise).rejects.toBeInstanceOf(DfmParseError);
   });
 });

@@ -312,6 +312,7 @@
         "checkSolution": "Check and visualize DFM model",
         "clearSubmodel": "Clear submodel",
         "copySubmodel": "Copy submodel",
+        "checkSubmodel": "Check DFM submodel",
         "evaluationCriteria": "Evaluation criteria",
         "addCriterion": "Add criterion",
         "removeCriterion": "Remove criterion",
@@ -328,6 +329,10 @@
         "copyToClipboard": "The text could not be copied to the clipboard.",
         "preview": "The DFM model could not be checked. Please try again later.",
         "downloadPng": "The DFM model could not be downloaded as a PNG."
+      },
+      "check": {
+        "valid": "The submodel is valid.",
+        "outdated": "The check result refers to an earlier version. Check the submodel again."
       },
       "graph": {
         "label": "DFM diagram",

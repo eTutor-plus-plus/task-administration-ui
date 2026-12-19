@@ -318,6 +318,7 @@
         "checkSolution": "DFM-Modell prüfen und visualisieren",
         "clearSubmodel": "Teilmodell zurücksetzen",
         "copySubmodel": "Teilmodell kopieren",
+        "checkSubmodel": "DFM-Teilmodell prüfen",
         "evaluationCriteria": "Bewertungskriterien",
         "addCriterion": "Kriterium hinzufügen",
         "removeCriterion": "Kriterium entfernen",
@@ -334,6 +335,10 @@
         "copyToClipboard": "Der Text konnte nicht in die Zwischenablage kopiert werden.",
         "preview": "Das DFM-Modell konnte nicht geprüft werden. Bitte versuchen Sie es später erneut.",
         "downloadPng": "Das DFM-Modell konnte nicht als PNG heruntergeladen werden."
+      },
+      "check": {
+        "valid": "Das Teilmodell ist gültig.",
+        "outdated": "Das Prüfergebnis bezieht sich auf einen früheren Stand. Prüfen Sie das Teilmodell erneut."
       },
       "graph": {
         "label": "DFM-Diagramm",

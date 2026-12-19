@@ -74,6 +74,7 @@ describe('DfmModelEditorComponent', () => {
 
     expect(component.keys.clear).toBe('taskTypes.dfm.fields.clearSubmodel');
     expect(component.keys.copy).toBe('taskTypes.dfm.fields.copySubmodel');
+    expect(component.keys.check).toBe('taskTypes.dfm.fields.checkSubmodel');
   });
 
   it('should clear the model and mark it as changed', () => {
@@ -234,15 +235,89 @@ describe('DfmModelEditorComponent', () => {
     expect(parse).not.toHaveBeenCalled();
   });
 
-  it('should not request a preview for submodels', async () => {
+  it('should validate submodels without requesting a graph', async () => {
     const parse = jest.spyOn(TestBed.inject(DfmService), 'parse');
+    const validate = jest.spyOn(TestBed.inject(DfmService), 'validateFragment').mockResolvedValue();
     component.kind = 'submodel';
-        control.setValue('fact Sales { amount; };');
+    control.setValue('hierarchy h { a; };');
 
     await component.check();
 
     expect(parse).not.toHaveBeenCalled();
+    expect(validate).toHaveBeenCalledWith('hierarchy h { a; };');
     expect(component.preview.graph).toBeNull();
+    expect(component.preview.source).toBe('hierarchy h { a; };');
+    expect(component.preview.valid).toBe(true);
+    expect(component.preview.errors).toEqual([]);
+  });
+
+  it('should show all submodel errors and reload them in the selected language', async () => {
+    const english = [{message: 'Error', line: 1, column: 2}, {message: 'Another error', line: 2, column: 1}];
+    const german = [{message: 'Fehler', line: 1, column: 2}];
+    const validate = jest.spyOn(TestBed.inject(DfmService), 'validateFragment')
+      .mockRejectedValueOnce(new DfmParseError(english))
+      .mockRejectedValueOnce(new DfmParseError(german));
+    component.kind = 'submodel';
+    control.setValue('invalid fragment');
+
+    await component.check();
+    expect(component.preview.errors).toEqual(english);
+    expect(component.preview.valid).toBe(false);
+    control.setValue('edited fragment');
+    TestBed.inject(TranslocoService).setActiveLang('de');
+    await fixture.whenStable();
+
+    expect(validate).toHaveBeenLastCalledWith('invalid fragment');
+    expect(component.preview.errors).toEqual(german);
+    expect(component.preview.graph).toBeNull();
+  });
+
+  it('should show an error when fragment validation is unavailable', async () => {
+    jest.spyOn(TestBed.inject(DfmService), 'validateFragment').mockRejectedValue(new Error('offline'));
+    component.kind = 'submodel';
+    control.setValue('dimension D { D; };');
+
+    await component.check();
+
+    expect(component.preview.valid).toBe(false);
+    expect(component.preview.errors).toHaveLength(1);
+    expect(component.preview.errors[0].message).toBeTruthy();
+  });
+
+  it('should reload fragment errors if the language changes during validation', async () => {
+    let reject!: (error: Error) => void;
+    const validate = jest.spyOn(TestBed.inject(DfmService), 'validateFragment')
+      .mockReturnValueOnce(new Promise<void>((_resolve, fail) => reject = fail))
+      .mockRejectedValueOnce(new DfmParseError([{message: 'Fehler', line: 1, column: 1}]));
+    component.kind = 'submodel';
+    control.setValue('invalid fragment');
+    const pending = component.check();
+    TestBed.inject(TranslocoService).setActiveLang('de');
+    reject(new DfmParseError([{message: 'Error', line: 1, column: 1}]));
+
+    await pending;
+    await fixture.whenStable();
+
+    expect(validate).toHaveBeenCalledTimes(2);
+    expect(validate).toHaveBeenLastCalledWith('invalid fragment');
+    expect(component.preview.errors[0].message).toBe('Fehler');
+  });
+
+  it('should discard a fragment result after the editor is cleared', async () => {
+    let finish!: () => void;
+    jest.spyOn(TestBed.inject(DfmService), 'validateFragment')
+      .mockReturnValue(new Promise<void>(resolve => finish = resolve));
+    component.kind = 'submodel';
+    control.setValue('dimension D { D; };');
+    const pending = component.check();
+
+    component.clear();
+    finish();
+    await pending;
+
+    expect(component.preview.valid).toBe(false);
+    expect(component.preview.source).toBeNull();
+    expect(component.preview.loading).toBe(false);
   });
 
   it('should hide the preview when dismissed', async () => {

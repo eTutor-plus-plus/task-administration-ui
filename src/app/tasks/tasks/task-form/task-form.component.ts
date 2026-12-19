@@ -31,6 +31,7 @@ import {
   TaskService
 } from '../../../api';
 import { TaskForm, TaskTypeRegistry } from '../../../task-type';
+import { DFM_DESCRIPTION_DE, DFM_DESCRIPTION_EN } from '../../../task-type/task-type-dfm/dfm-description-template';
 import { TaskSubmissionComponent } from '../task-submission/task-submission.component';
 import { convertStringToSeverity } from '../../helpers';
 import { TaskAppTypeService } from '../../task-app-type.service';
@@ -139,6 +140,7 @@ export class TaskFormComponent extends EditFormComponent<TaskDto, TaskService, T
   private allTaskCategories: TaskCategoryDto[];
   private allTaskGroups: TaskGroupDto[];
   private availableTaskTypes: string[];
+  private previousTaskType: string | null = null;
   private readonly destroy$ = new Subject<void>();
 
   /**
@@ -558,6 +560,20 @@ export class TaskFormComponent extends EditFormComponent<TaskDto, TaskService, T
    * @param value The selected task type.
    */
   private onTaskTypeChanged(value: string | null): void {
+    if (!this.originalEntity) {
+      const descriptions = [
+        {control: this.form.controls.descriptionDe, template: DFM_DESCRIPTION_DE},
+        {control: this.form.controls.descriptionEn, template: DFM_DESCRIPTION_EN}
+      ];
+      for (const {control, template} of descriptions) {
+        if (value === 'dfm' && /^(?:\s|&nbsp;|<p>|<\/p>|<br\s*\/?>)*$/i.test(control.value ?? ''))
+          control.setValue(template);
+        else if (this.previousTaskType === 'dfm' && value !== 'dfm' && control.value === template)
+          control.setValue('');
+      }
+    }
+    this.previousTaskType = value;
+
     // Set task group validation
     this.supportedTaskGroupTypes = TaskTypeRegistry.getSupportsTaskGroupTypes(value);
     this.supportsDescriptionGeneration = TaskTypeRegistry.supportsDescriptionGeneration(value);
