@@ -1,6 +1,6 @@
 type TokenKind = 'word' | '{' | '}' | ';' | '-' | '=' | '->' | '(' | ')' | '[' | ']' | 'end' | 'invalid';
 
-interface Token {
+export interface Token {
   kind: TokenKind;
   value: string;
   offset: number;
@@ -58,7 +58,7 @@ export function getDfmSyntaxIssue(source: string, options: {fragment?: boolean} 
   return {...details, line, column, endLine: line, endColumn: column + length};
 }
 
-function tokenize(source: string): Token[] {
+export function tokenize(source: string): Token[] {
   const tokens: Token[] = [];
   let position = 0;
 

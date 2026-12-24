@@ -116,5 +116,19 @@
       [loading]="preview.loading"
       [disabled]="loading || preview.loading || !control.value?.trim()"
       (onClick)="check()"/>
+    @if (kind === 'solution') {
+      <p-button
+        icon="pi pi-sitemap"
+        severity="info"
+        [text]="true"
+        class="w-auto"
+        styleClass="dfm-editor-action"
+        [ariaLabel]="'taskTypes.dfm.fields.splitSolution' | transloco"
+        [pTooltip]="'taskTypes.dfm.fields.splitSolution' | transloco"
+        tooltipPosition="left"
+        [showDelay]="500"
+        [disabled]="loading || control.disabled || preview.loading || !control.value?.trim()"
+        (onClick)="requestSplit()"/>
+    }
   </div>
 </div>

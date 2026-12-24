@@ -316,6 +316,7 @@
         "clearSolution": "Lösung zurücksetzen",
         "copySolution": "Lösung kopieren",
         "checkSolution": "DFM-Modell prüfen und visualisieren",
+        "splitSolution": "In Bewertungskriterien aufteilen",
         "clearSubmodel": "Teilmodell zurücksetzen",
         "copySubmodel": "Teilmodell kopieren",
         "checkSubmodel": "DFM-Teilmodell prüfen",
@@ -328,6 +329,17 @@
         "subtree": "DFM-Teilmodell",
         "partialSolution": "Als Teillösung bewerten",
         "allowIncorrectFactClass": "Attributnamen prüfen"
+      },
+      "split": {
+        "fact": "Fakt '{{name}}'",
+        "dimension": "Dimension '{{name}}'",
+        "hierarchy": "Hierarchie '{{name}}'",
+        "connection": "Verbindung '{{name}}'",
+        "solution": "Gesamtlösung",
+        "confirmHeader": "Kriterien ersetzen",
+        "confirmMessage": "Die vorhandenen Bewertungskriterien samt Punkten werden ersetzt. Fortfahren?",
+        "replace": "Ersetzen",
+        "cancel": "Abbrechen"
       },
       "errors": {
         "invalidSyntax": "Bitte geben Sie ein syntaktisch gültiges DFM-Modell ein.",

@@ -310,6 +310,7 @@
         "clearSolution": "Clear solution",
         "copySolution": "Copy solution",
         "checkSolution": "Check and visualize DFM model",
+        "splitSolution": "Split into evaluation criteria",
         "clearSubmodel": "Clear submodel",
         "copySubmodel": "Copy submodel",
         "checkSubmodel": "Check DFM submodel",
@@ -322,6 +323,17 @@
         "subtree": "DFM submodel",
         "partialSolution": "Evaluate as partial solution",
         "allowIncorrectFactClass": "Check attribute names"
+      },
+      "split": {
+        "fact": "Fact '{{name}}'",
+        "dimension": "Dimension '{{name}}'",
+        "hierarchy": "Hierarchy '{{name}}'",
+        "connection": "Connection '{{name}}'",
+        "solution": "Entire solution",
+        "confirmHeader": "Replace criteria",
+        "confirmMessage": "The existing evaluation criteria and their points will be replaced. Continue?",
+        "replace": "Replace",
+        "cancel": "Cancel"
       },
       "errors": {
         "invalidSyntax": "Please enter a syntactically valid DFM model.",

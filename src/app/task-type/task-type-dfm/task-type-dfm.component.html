@@ -1,4 +1,6 @@
 <div [formGroup]="form">
+  <p-confirmDialog/>
+
   <div class="surface-card p-4 shadow-2 border-round p-fluid mb-4">
     <div class="field">
       <label for="solution" transloco="taskTypes.dfm.fields.solution"></label>
@@ -7,7 +9,8 @@
         kind="solution"
         [control]="form.controls.solution"
         [height]="300"
-        [loading]="loading"/>
+        [loading]="loading"
+        (split)="splitSolution($event)"/>
     </div>
 
     <div class="flex flex-wrap align-items-center gap-4 mt-4">

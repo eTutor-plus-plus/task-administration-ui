@@ -1,4 +1,4 @@
-import { Component, Input, OnDestroy } from '@angular/core';
+import { Component, inject, Input, OnDestroy } from '@angular/core';
 import {
   AbstractControl,
   FormArray,
@@ -11,8 +11,10 @@ import {
 } from '@angular/forms';
 import { TranslocoDirective, TranslocoPipe } from '@ngneat/transloco';
 import { Subscription } from 'rxjs';
+import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 
@@ -20,6 +22,7 @@ import { TaskTypeFormComponent } from '../task-type-form.component';
 import { TaskForm } from '../task.form';
 import { getDfmSyntaxIssue } from './dfm-syntax.validator';
 import { DfmModelEditorComponent } from './dfm-model-editor.component';
+import { DfmSolutionPart, splitDfmSolution } from './dfm-solution-splitter';
 
 interface TaskTypeForm {
   checkNames: FormControl<boolean | null>;
@@ -49,6 +52,7 @@ type EvaluationCriterionForm = FormGroup<{
   imports: [
     ButtonModule,
     CheckboxModule,
+    ConfirmDialogModule,
     DfmModelEditorComponent,
     InputNumberModule,
     InputTextModule,
@@ -56,12 +60,14 @@ type EvaluationCriterionForm = FormGroup<{
     TranslocoDirective,
     TranslocoPipe
   ],
+  providers: [ConfirmationService],
   templateUrl: './task-type-dfm.component.html'
 })
 export class TaskTypeDfmComponent extends TaskTypeFormComponent<TaskTypeForm> implements OnDestroy {
 
   readonly evaluationCriteria = new FormArray<EvaluationCriterionForm>([], [this.pointsTotalValidator()]);
   private parentMaxPointsSubscription?: Subscription;
+  private readonly confirmationService = inject(ConfirmationService);
 
   constructor() {
     super();
@@ -108,8 +114,52 @@ export class TaskTypeDfmComponent extends TaskTypeFormComponent<TaskTypeForm> im
     this.evaluationCriteria.markAsDirty();
   }
 
+  /**
+   * Replaces the evaluation criteria with one criterion per part of the solution. The points are not assigned.
+   *
+   * @param solution A solution without syntax errors.
+   */
+  splitSolution(solution: string): void {
+    const parts = splitDfmSolution(solution);
+    if (!parts.length)
+      return;
+    if (!this.evaluationCriteria.length) {
+      this.replaceCriteria(parts);
+      return;
+    }
+
+    this.confirmationService.confirm({
+      header: this.translationService.translate('taskTypes.dfm.split.confirmHeader'),
+      message: this.translationService.translate('taskTypes.dfm.split.confirmMessage'),
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: this.translationService.translate('taskTypes.dfm.split.replace'),
+      rejectLabel: this.translationService.translate('taskTypes.dfm.split.cancel'),
+      accept: () => this.replaceCriteria(parts)
+    });
+  }
+
   ngOnDestroy(): void {
     this.parentMaxPointsSubscription?.unsubscribe();
+  }
+
+  private replaceCriteria(parts: DfmSolutionPart[]): void {
+    const occurrences = new Map<string, number>();
+    this.evaluationCriteria.clear({emitEvent: false});
+    for (const part of parts) {
+      const name = this.translationService.translate<string>(`taskTypes.dfm.split.${part.kind}`, {name: part.name});
+      // several connections may join the same fact and dimension
+      const occurrence = (occurrences.get(name) ?? 0) + 1;
+      occurrences.set(name, occurrence);
+      this.evaluationCriteria.push(this.createCriterionForm({
+        name: occurrence > 1 ? `${name} (${occurrence})` : name,
+        points: null,
+        subtree: part.subtree,
+        partialSolution: false,
+        allowIncorrectFactClass: false
+      }), {emitEvent: false});
+    }
+    this.evaluationCriteria.markAsDirty();
+    this.evaluationCriteria.updateValueAndValidity();
   }
 
   private readCriteria(data: unknown): EvaluationCriterionFormValue[] {

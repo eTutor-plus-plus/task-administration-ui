@@ -109,6 +109,26 @@ describe('DfmModelEditorComponent template', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Local error');
   });
 
+  it('requests a split only for a solution without syntax errors', async () => {
+    component.kind = 'solution';
+    const split = jest.fn();
+    component.split.subscribe(split);
+
+    parse.mockRejectedValueOnce(new DfmParseError([{message: 'Invalid', line: 1, column: 1}]));
+    await component.requestSplit();
+    parse.mockRejectedValueOnce(new Error('unavailable'));
+    await component.requestSplit();
+    parse.mockResolvedValue({nodes: [], edges: []});
+    component.control.setErrors({dfmSyntax: {line: 1, column: 1}});
+    await component.requestSplit();
+    expect(split).not.toHaveBeenCalled();
+    expect(component.control.touched).toBe(true);
+
+    component.control.setErrors(null);
+    await component.requestSplit();
+    expect(split).toHaveBeenCalledWith('dimension D { D; };');
+  });
+
   it('disables the hammer for blank content', () => {
     component.control.setValue('  ');
     fixture.detectChanges();

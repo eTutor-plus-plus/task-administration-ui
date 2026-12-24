@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTransloco } from '@ngneat/transloco';
 import { FormArray, FormControl, FormGroup, UntypedFormGroup } from '@angular/forms';
-import { TreeNode } from 'primeng/api';
+import { TreeNode, ConfirmationService } from 'primeng/api';
 
 import { TaskTypeDfmComponent } from './task-type-dfm.component';
 import { StatusEnum } from '../../api';
@@ -63,6 +63,29 @@ describe('TaskTypeDfmComponent', () => {
 
     component.removeEvaluationCriterion(0);
     expect(component.evaluationCriteria.length).toBe(0);
+  });
+
+  it('should split the solution into criteria without points', () => {
+    component.splitSolution('fact Sales { amount; }; dimension Time { Time; }; Sales - Time; Sales -[b]- Time;');
+
+    expect(component.evaluationCriteria.controls.map(criterion => criterion.controls.name.value)).toEqual([
+      'taskTypes.dfm.split.fact', 'taskTypes.dfm.split.dimension', 'taskTypes.dfm.split.connection',
+      'taskTypes.dfm.split.connection (2)', 'taskTypes.dfm.split.solution'
+    ]);
+    expect(component.evaluationCriteria.controls.every(criterion => criterion.controls.points.value === null)).toBe(true);
+    expect(component.evaluationCriteria.dirty).toBe(true);
+  });
+
+  it('should replace existing criteria only after confirmation', () => {
+    const confirm = jest.spyOn(fixture.debugElement.injector.get(ConfirmationService), 'confirm');
+    component.addEvaluationCriterion();
+
+    component.splitSolution('fact Sales { amount; };');
+
+    expect(component.evaluationCriteria.at(0).controls.subtree.value).toBe('');
+    confirm.mock.calls[0][0].accept!();
+    expect(component.evaluationCriteria.length).toBe(2);
+    expect(component.evaluationCriteria.at(0).controls.subtree.value).toBe('fact Sales { amount; };');
   });
 
   it('should load evaluation criteria when editing a task', () => {

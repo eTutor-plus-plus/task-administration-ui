@@ -1,4 +1,4 @@
-import { Component, inject, Input, OnDestroy } from '@angular/core';
+import { Component, EventEmitter, inject, Input, OnDestroy, Output } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoPipe, TranslocoService } from '@ngneat/transloco';
@@ -46,7 +46,7 @@ const TRANSLATION_KEYS: Record<DfmModelKind, { field: string; clear: string; cop
 };
 
 /**
- * Editor for checking, clearing and copying DFM models. Solutions also have a graph preview.
+ * Editor for checking, clearing and copying DFM models. Solutions also have a graph preview and can be split.
  */
 @Component({
   selector: 'dke-dfm-model-editor',
@@ -79,6 +79,9 @@ export class DfmModelEditorComponent implements OnDestroy {
 
   /** Whether the surrounding form is currently loading data. */
   @Input() loading = false;
+
+  /** Emits the model to split into evaluation criteria after it passed the syntax check. */
+  @Output() readonly split = new EventEmitter<string>();
 
   readonly editorOptions: editor.IStandaloneEditorConstructionOptions = {
     language: 'plaintext',
@@ -196,6 +199,24 @@ export class DfmModelEditorComponent implements OnDestroy {
       return;
 
     await this.loadPreview(source);
+  }
+
+  /**
+   * Checks the model and requests to split it if it has no syntax errors.
+   */
+  async requestSplit(): Promise<void> {
+    const source = this.control.value;
+    if (!source?.trim() || this.preview.loading)
+      return;
+
+    await this.loadPreview(source);
+    if (!this.checked || this.preview.errors.length || this.preview.source !== source || this.control.value !== source)
+      return;
+    if (this.control.hasError('dfmSyntax')) {
+      this.control.markAsTouched();
+      return;
+    }
+    this.split.emit(source);
   }
 
   /**
