@@ -13,7 +13,7 @@
   {
     "name": "keywords in upper case",
     "dfm": "FACT A { x; };\nDIMENSION T { t - u; };\nA - T;\n",
-    "valid": true
+    "valid": false
   },
   {
     "name": "fact with several dimensions",
@@ -330,7 +330,7 @@
   {
     "name": "hierarchy keyword and markers in upper case",
     "dfm": "HIERARCHY h { a; };\nHIERARCHY g { b; };\ndimension d { d - x - {SHARED} h; d - y - {Cross} g; d - z - {shared} h; d - w - {cross} g; };\n",
-    "valid": true
+    "valid": false
   },
   {
     "name": "optional connection to a reference",
@@ -355,7 +355,7 @@
   {
     "name": "multiple recursive connection to differently cased level",
     "dfm": "dimension x { x =[role]= X; };",
-    "valid": false
+    "valid": true
   },
   {
     "name": "recursive connection without role",
@@ -370,7 +370,7 @@
   {
     "name": "recursive connection to differently cased level",
     "dfm": "dimension x { x -> X; };",
-    "valid": true
+    "valid": false
   },
   {
     "name": "recursive connection in a hierarchy declaration",
@@ -416,7 +416,7 @@
   {
     "name": "simple recursive connection to differently cased level",
     "dfm": "dimension x { x - X; };",
-    "valid": false
+    "valid": true
   },
   {
     "name": "simple recursive connection in the middle of a chain",
@@ -436,17 +436,18 @@
   {
     "name": "fact connection with differently cased names",
     "dfm": "fact Sales { x; };\ndimension Time { Time; };\nSALES - time;\n",
-    "valid": true
+    "valid": false
   },
   {
     "name": "reference to differently cased hierarchy",
     "dfm": "hierarchy City { a; };\ndimension d { d - x - {shared} CITY; d - y - {shared} city; };\n",
-    "valid": true
+    "valid": false
   },
   {
     "name": "hierarchies declared twice with different case",
     "dfm": "hierarchy City { a; };\nhierarchy CITY { b; };\n",
-    "valid": false
+    "valid": false,
+    "fragmentValid": true
   },
   {
     "name": "hierarchy referring to itself with different case",
@@ -491,7 +492,7 @@
   {
     "name": "descriptive marker in a fact in upper case",
     "dfm": "fact A { {DESCRIPTIVE} x; };\n",
-    "valid": true
+    "valid": false
   },
   {
     "name": "shared marker in a fact",
@@ -600,7 +601,7 @@
     "name": "chain starting with a level in different case",
     "dfm": "hierarchy h { a - b; A - c; };\n",
     "valid": false,
-    "fragmentValid": true
+    "fragmentValid": false
   },
   {
     "name": "empty hierarchy declaration",
@@ -717,7 +718,7 @@
   {
     "name": "duplicate measure in different case",
     "dfm": "fact A { profit; Profit; };\n",
-    "valid": false
+    "valid": true
   },
   {
     "name": "measure and descriptive with the same name",
@@ -853,7 +854,7 @@
   {
     "name": "level name in a dimension and in its shared hierarchy in different case",
     "dfm": "hierarchy h { a - b; };\ndimension d { d - B - {shared} h; d - c - {shared} h; };\n",
-    "valid": false
+    "valid": true
   },
   {
     "name": "level name in a dimension and in an indirectly used hierarchy",
@@ -889,22 +890,22 @@
   {
     "name": "level named like the fact",
     "dfm": "fact Sales { x; };\ndimension Time { Time - sales; };\nSales - Time;\n",
-    "valid": false
+    "valid": true
   },
   {
     "name": "level of a hierarchy declaration named like the fact",
     "dfm": "fact A { x; };\nhierarchy h { a - b; };\ndimension d { d - {shared} h; };\ndimension e { e - {shared} h; };\nA - d;\nA - e;\n",
-    "valid": false
+    "valid": true
   },
   {
     "name": "descriptive level named like the fact",
     "dfm": "fact Sales { x; };\ndimension d { d - {descriptive} sales; };\nSales - d;\n",
-    "valid": false
+    "valid": true
   },
   {
     "name": "level named like the fact declared later",
     "dfm": "dimension d { d - sales; };\nfact Sales { x; };\nSales - d;\n",
-    "valid": false
+    "valid": true
   },
   {
     "name": "level named like the fact without a fact",
@@ -919,7 +920,7 @@
   {
     "name": "fact and dimension with the same name",
     "dfm": "fact Time { x; };\ndimension Time { Time - day; };\nTime - Time;\n",
-    "valid": false
+    "valid": true
   },
   {
     "name": "all chains starting with the dimension name",
@@ -1053,5 +1054,30 @@
     "dfm": "hierarchy descriptive { a; };\n",
     "valid": false,
     "fragmentValid": false
+  },
+  {
+    "name": "case distinct dimensions and fact fields",
+    "dfm": "fact F { amount; Amount; }; dimension Time { a - b; }; dimension time { a - B; }; F - Time; F - time;",
+    "valid": true
+  },
+  {
+    "name": "case distinct fact connection descriptions",
+    "dfm": "fact F { m; }; dimension D { d; }; F -[role]- D; F -[Role]- D;",
+    "valid": true
+  },
+  {
+    "name": "uppercase shared marker",
+    "dfm": "hierarchy h { a; }; dimension d { d - {SHARED} h; d - x - {shared} h; };",
+    "valid": false
+  },
+  {
+    "name": "uppercase cross marker",
+    "dfm": "hierarchy h { a; }; dimension d { d - {CROSS} h; d - x - {cross} h; };",
+    "valid": false
+  },
+  {
+    "name": "case distinct cross hierarchy names",
+    "dfm": "hierarchy H { x; }; hierarchy h { y; }; dimension D { a - {cross} H; a - b - {cross} H; c - {cross} h; c - d - {cross} h; };",
+    "valid": true
   }
 ]

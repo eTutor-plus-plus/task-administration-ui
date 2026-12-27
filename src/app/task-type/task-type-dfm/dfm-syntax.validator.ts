@@ -186,7 +186,7 @@ class DfmSyntaxParser {
     return resolved && this.hasEnoughConnections(incoming)
       && (!this.complete || this.factName === null || this.dimensions.every(dimension => dimension.owner !== null))
       && this.containers.every(container => this.hasValidLevelConnections(container) && this.isAcyclic(container)
-        && this.hasUniqueLevelNames(container) && this.hasValidFactName(container));
+        && this.hasUniqueLevelNames(container));
   }
 
   // Peel off levels without successors, ignoring recursive connections (not in incoming).
@@ -205,11 +205,6 @@ class DfmSyntaxParser {
       }
     }
     return leaves.length === container.levels.size;
-  }
-
-  // no level of a dimension or hierarchy declaration is named like the fact
-  private hasValidFactName(container: LevelContainer): boolean {
-    return this.factName === null || !container.levels.has(this.factName);
   }
 
   private hasValidLevelConnections(container: LevelContainer): boolean {
@@ -261,7 +256,7 @@ class DfmSyntaxParser {
     // measures and descriptives have unique names
     const fields = new Set<string>();
     while (!this.accept('}')) {
-      if (this.accept('{') && (this.takeWord()?.toLowerCase() !== 'descriptive' || !this.expect('}')))
+      if (this.accept('{') && (this.takeWord() !== 'descriptive' || !this.expect('}')))
         return false;
       const field = this.takeName();
       if (!field || fields.has(field))
@@ -347,7 +342,7 @@ class DfmSyntaxParser {
         marker = this.takeWord();
         if (!marker || !this.expect('}'))
           return null;
-        if (!['descriptive', 'shared', 'cross'].includes(marker.toLowerCase()))
+        if (!['descriptive', 'shared', 'cross'].includes(marker))
           return null;
       }
       const nameToken = this.tokens[this.position];
@@ -357,7 +352,7 @@ class DfmSyntaxParser {
       if (optionalLevel && !this.expect(')'))
         return null;
 
-      const kind = marker?.toLowerCase();
+      const kind = marker;
       const levelKey = `${name}|${kind ?? 'level'}|${optionalLevel}`;
       levels.chainParts.add(levelKey);
       if (previousName !== null)
@@ -389,7 +384,7 @@ class DfmSyntaxParser {
         break;
 
       const next = this.tokens[this.position];
-      if (next.kind === 'word' && next.value.toLowerCase() === head
+      if (next.kind === 'word' && next.value === head
         && this.source.slice(nameToken.offset, next.offset).includes('\n')) {
         this.semicolon('CHAIN');
         return null;
@@ -490,14 +485,13 @@ class DfmSyntaxParser {
     return true;
   }
 
-  // names are compared without regard to case, so they are kept in lower case
   private takeName(): string | null {
-    return this.takeWord()?.toLowerCase() ?? null;
+    return this.takeWord();
   }
 
   private takeDeclarationName(): string | null {
     const name = this.takeName();
-    if (name === null || !DECLARATION_KEYWORDS.has(name))
+    if (name === null || !DECLARATION_KEYWORDS.has(name.toLowerCase()))
       return name;
     const token = this.tokens[this.position - 1];
     this.issue = {offset: token.offset, length: token.value.length, code: 'DECLARATION_NAME_KEYWORD'};
@@ -513,7 +507,7 @@ class DfmSyntaxParser {
   }
 
   private acceptWord(value: string): boolean {
-    if (!this.is('word') || this.tokens[this.position].value.toLowerCase() !== value)
+    if (!this.is('word') || this.tokens[this.position].value !== value)
       return false;
     this.position++;
     return true;

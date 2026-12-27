@@ -25,7 +25,7 @@ describe('isValidDfmSyntax', () => {
     ['CONNECTION', 'Sales - Time', 'Sales - Place;'],
     ['FACT_FIELD', 'fact F { amount', '};'],
     ['CHAIN', 'dimension D { D - (day)', '};'],
-    ['CHAIN', 'dimension D { D - day', 'd - week; };']
+    ['CHAIN', 'dimension D { D - day', 'D - week; };']
   ])('places a missing semicolon (%s) before trailing whitespace and comments', (context, first, rest) => {
     const source = `// model\r\n\r\n${first}   // comment\r\n\r\n${rest}`;
     expect(getDfmSyntaxIssue(source)).toMatchObject({
@@ -45,7 +45,7 @@ describe('isValidDfmSyntax', () => {
     'dimension D { D - x - y; D - x; };',
     'dimension D { D (-) ; };',
     'dimension D { D - {descriptive} label = category; };',
-    'dimension D { D; }; dimension d { d; };'
+    'dimension D { D; }; dimension D { d; };'
   ])('rejects invalid chains or declarations even in fragments: %s', source => {
     expect(isValidDfmSyntax(source, {fragment: true})).toBe(false);
   });

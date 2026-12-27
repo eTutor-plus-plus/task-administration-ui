@@ -38,7 +38,7 @@ export function splitDfmSolution(source: string): DfmSolutionPart[] {
 
   const declarations = readDeclarations(source);
   const find = (kind: DeclarationKind, name: string): Declaration => declarations.find(
-    declaration => declaration.kind === kind && declaration.name.toLowerCase() === name.toLowerCase())!;
+    declaration => declaration.kind === kind && declaration.name === name)!;
 
   const toSubtree = (...roots: Declaration[]): string => {
     const needed = new Set(roots);
@@ -80,14 +80,14 @@ function readDeclarations(source: string): Declaration[] {
 }
 
 function toDeclaration(source: string, tokens: Token[]): Declaration {
-  const keyword = tokens[0].value.toLowerCase();
+  const keyword = tokens[0].value;
   const kind = keyword === 'fact' || keyword === 'dimension' || keyword === 'hierarchy' ? keyword : 'connection';
   return {
     kind,
     name: tokens[kind === 'connection' ? 0 : 1].value,
     dimension: kind === 'connection' ? tokens[tokens.length - 2].value : '',
     references: tokens.filter((_, index) => index >= 3
-      && ['shared', 'cross'].includes(tokens[index - 2].value.toLowerCase())
+      && ['shared', 'cross'].includes(tokens[index - 2].value)
       && tokens[index - 3].kind === '{' && tokens[index - 1].kind === '}').map(token => token.value),
     text: source.slice(tokens[0].offset, tokens[tokens.length - 1].offset + 1)
   };

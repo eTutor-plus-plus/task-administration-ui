@@ -1,7 +1,7 @@
 import cases from './testdata/parser-cases.json';
 import { isValidDfmSyntax } from './dfm-syntax.validator';
 
-// Each case was run against DFM Core 1.16.0; `valid` is the verdict of
+// Each case was run against the current development build of DFM Core 1.17.0; `valid` is the verdict of
 // DfmParser.parse. `fragmentValid` is the verdict of DfmParser.parseFragment (parts of a model, e.g. evaluation
 // criteria) and defaults to `valid`. The validator must agree, otherwise users get no early feedback or a false error.
 describe('isValidDfmSyntax parity with the DFM parser', () => {
