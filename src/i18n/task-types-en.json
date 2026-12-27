@@ -317,6 +317,7 @@
         "evaluationCriteria": "Evaluation criteria",
         "addCriterion": "Add criterion",
         "removeCriterion": "Remove criterion",
+        "removeAllCriteria": "Delete all evaluation criteria",
         "criterion": "Criterion",
         "name": "Name",
         "points": "Points",
@@ -333,6 +334,12 @@
         "confirmHeader": "Replace criteria",
         "confirmMessage": "The existing evaluation criteria and their points will be replaced. Continue?",
         "replace": "Replace",
+        "cancel": "Cancel"
+      },
+      "deleteCriteria": {
+        "confirmHeader": "Delete all evaluation criteria",
+        "confirmMessage": "All evaluation criteria and their points will be deleted. Do you want to continue?",
+        "delete": "Delete",
         "cancel": "Cancel"
       },
       "errors": {

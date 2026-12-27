@@ -323,6 +323,7 @@
         "evaluationCriteria": "Bewertungskriterien",
         "addCriterion": "Kriterium hinzufügen",
         "removeCriterion": "Kriterium entfernen",
+        "removeAllCriteria": "Alle Bewertungskriterien löschen",
         "criterion": "Kriterium",
         "name": "Name",
         "points": "Punkte",
@@ -339,6 +340,12 @@
         "confirmHeader": "Kriterien ersetzen",
         "confirmMessage": "Die vorhandenen Bewertungskriterien samt Punkten werden ersetzt. Fortfahren?",
         "replace": "Ersetzen",
+        "cancel": "Abbrechen"
+      },
+      "deleteCriteria": {
+        "confirmHeader": "Alle Bewertungskriterien löschen",
+        "confirmMessage": "Alle Bewertungskriterien samt Punkten werden gelöscht. Möchten Sie fortfahren?",
+        "delete": "Löschen",
         "cancel": "Abbrechen"
       },
       "errors": {

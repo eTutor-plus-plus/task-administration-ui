@@ -17,6 +17,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
+import { TooltipModule } from 'primeng/tooltip';
 
 import { TaskTypeFormComponent } from '../task-type-form.component';
 import { TaskForm } from '../task.form';
@@ -57,6 +58,7 @@ type EvaluationCriterionForm = FormGroup<{
     InputNumberModule,
     InputTextModule,
     ReactiveFormsModule,
+    TooltipModule,
     TranslocoDirective,
     TranslocoPipe
   ],
@@ -112,6 +114,20 @@ export class TaskTypeDfmComponent extends TaskTypeFormComponent<TaskTypeForm> im
   removeEvaluationCriterion(index: number): void {
     this.evaluationCriteria.removeAt(index);
     this.evaluationCriteria.markAsDirty();
+  }
+
+  removeAllEvaluationCriteria(): void {
+    this.confirmationService.confirm({
+      header: this.translationService.translate('taskTypes.dfm.deleteCriteria.confirmHeader'),
+      message: this.translationService.translate('taskTypes.dfm.deleteCriteria.confirmMessage'),
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: this.translationService.translate('taskTypes.dfm.deleteCriteria.delete'),
+      rejectLabel: this.translationService.translate('taskTypes.dfm.deleteCriteria.cancel'),
+      accept: () => {
+        this.evaluationCriteria.clear();
+        this.evaluationCriteria.markAsDirty();
+      }
+    });
   }
 
   /**

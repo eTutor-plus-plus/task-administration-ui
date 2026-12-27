@@ -1,8 +1,14 @@
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideTransloco } from '@ngneat/transloco';
+import { provideTransloco, TranslocoTestingModule } from '@ngneat/transloco';
 import { FormArray, FormControl, FormGroup, UntypedFormGroup } from '@angular/forms';
+import { By } from '@angular/platform-browser';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { TreeNode, ConfirmationService } from 'primeng/api';
+import { ConfirmDialog } from 'primeng/confirmdialog';
+import { Tooltip } from 'primeng/tooltip';
 
+import { DfmModelEditorComponent } from './dfm-model-editor.component';
 import { TaskTypeDfmComponent } from './task-type-dfm.component';
 import { StatusEnum } from '../../api';
 import { TranslationLoaderService } from '../../translation-loader.service';
@@ -63,6 +69,33 @@ describe('TaskTypeDfmComponent', () => {
 
     component.removeEvaluationCriterion(0);
     expect(component.evaluationCriteria.length).toBe(0);
+  });
+
+  it('should delete all criteria only after confirmation and update the form', () => {
+    component.formData = {
+      solution: 'fact Sales { amount; };',
+      evaluationCriteria: [
+        {name: 'First', points: 2, subtree: 'fact Sales { amount; };'},
+        {name: 'Second', points: 3, subtree: 'fact Sales { amount; };'}
+      ]
+    };
+    const confirm = jest.spyOn(fixture.debugElement.injector.get(ConfirmationService), 'confirm');
+    const values: unknown[] = [];
+    component.form.valueChanges.subscribe(value => values.push(value));
+
+    component.removeAllEvaluationCriteria();
+
+    expect(component.evaluationCriteria.length).toBe(2);
+    expect(component.evaluationCriteria.pristine).toBe(true);
+    expect(component.evaluationCriteria.hasError('pointsTotalMismatch')).toBe(true);
+    confirm.mock.calls[0][0].accept!();
+
+    expect(component.evaluationCriteria.length).toBe(0);
+    expect(component.form.controls.evaluationCriteria.value).toEqual([]);
+    expect(component.evaluationCriteria.dirty).toBe(true);
+    expect(component.form.dirty).toBe(true);
+    expect(component.evaluationCriteria.hasError('pointsTotalMismatch')).toBe(false);
+    expect(values).toHaveLength(1);
   });
 
   it('should split the solution into criteria without points', () => {
@@ -211,6 +244,121 @@ describe('TaskTypeDfmComponent', () => {
     const criterion = component.evaluationCriteria.at(0);
     expect(criterion.controls.name.hasError('required')).toBe(true);
     expect(criterion.controls.subtree.hasError('required')).toBe(true);
+  });
+});
+
+@Component({selector: 'dke-dfm-model-editor', standalone: true, template: ''})
+class TestDfmModelEditorComponent {
+  @Input() inputId = '';
+  @Input() kind = '';
+  @Input() control!: FormControl<string | null>;
+  @Input() height = 0;
+  @Input() loading = false;
+  @Output() split = new EventEmitter<string>();
+}
+
+describe('TaskTypeDfmComponent template', () => {
+  let fixture: ComponentFixture<TaskTypeDfmComponent>;
+  let component: TaskTypeDfmComponent;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [
+        TaskTypeDfmComponent,
+        NoopAnimationsModule,
+        TranslocoTestingModule.forRoot({
+          langs: {en: {taskTypes: {dfm: {
+            fields: {
+              removeAllCriteria: 'Delete all evaluation criteria',
+              removeCriterion: 'Remove criterion'
+            },
+            deleteCriteria: {
+              confirmHeader: 'Delete all evaluation criteria',
+              confirmMessage: 'Delete all criteria and points?',
+              delete: 'Delete',
+              cancel: 'Cancel'
+            }
+          }}}},
+          translocoConfig: {availableLangs: ['en'], defaultLang: 'en'},
+          preloadLangs: true
+        })
+      ]
+    }).overrideComponent(TaskTypeDfmComponent, {
+      remove: {imports: [DfmModelEditorComponent]},
+      add: {imports: [TestDfmModelEditorComponent]}
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(TaskTypeDfmComponent);
+    component = fixture.componentInstance;
+    component.formGroup = new UntypedFormGroup({});
+    component.formData = null;
+    fixture.detectChanges();
+  });
+
+  it('disables the delete-all button when empty, loading or read-only', () => {
+    const button = fixture.nativeElement.querySelector(
+      'button[aria-label="Delete all evaluation criteria"]'
+    ) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(fixture.debugElement.query(By.directive(Tooltip)).injector.get(Tooltip).content)
+      .toBe('Delete all evaluation criteria');
+
+    component.addEvaluationCriterion();
+    fixture.detectChanges();
+    expect(button.disabled).toBe(false);
+
+    const loading = jest.spyOn(component, 'loading', 'get').mockReturnValue(true);
+    fixture.detectChanges();
+    expect(button.disabled).toBe(true);
+    loading.mockReturnValue(false);
+    component.form.disable();
+    fixture.detectChanges();
+    expect(button.disabled).toBe(true);
+  });
+
+  it('shows a tooltip on each individual criterion delete button', () => {
+    component.addEvaluationCriterion();
+    component.addEvaluationCriterion();
+    fixture.detectChanges();
+
+    const buttons = fixture.debugElement.queryAll(By.directive(Tooltip))
+      .filter(element => element.injector.get(Tooltip).content === 'Remove criterion');
+    expect(buttons).toHaveLength(2);
+    expect(buttons.every(button =>
+      button.nativeElement.querySelector('button[aria-label="Remove criterion"]')
+    )).toBe(true);
+
+    (buttons[0].nativeElement.querySelector('button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(component.evaluationCriteria.length).toBe(1);
+  });
+
+  it('preserves criteria on cancellation and deletes them on confirmation', async () => {
+    component.addEvaluationCriterion();
+    component.addEvaluationCriterion();
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector(
+      'button[aria-label="Delete all evaluation criteria"]'
+    ) as HTMLButtonElement;
+
+    button.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alertdialog"]')).toBeTruthy();
+    expect(fixture.debugElement.query(By.directive(ConfirmDialog)).componentInstance.option('message'))
+      .toBe('Delete all criteria and points?');
+    expect(component.evaluationCriteria.length).toBe(2);
+    (fixture.nativeElement.querySelector('.p-confirm-dialog-reject') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(component.evaluationCriteria.length).toBe(2);
+
+    button.click();
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.p-confirm-dialog-accept') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(component.evaluationCriteria.length).toBe(0);
+    expect(button.disabled).toBe(true);
   });
 });
 

@@ -24,13 +24,26 @@
   <div class="surface-card p-4 shadow-2 border-round p-fluid mb-4" formArrayName="evaluationCriteria">
     <div class="flex justify-content-between align-items-center mb-3">
       <h3 class="m-0" transloco="taskTypes.dfm.fields.evaluationCriteria"></h3>
-      <p-button
-        [label]="'taskTypes.dfm.fields.addCriterion' | transloco"
-        icon="pi pi-plus"
-        severity="help"
-        size="small"
-        [disabled]="loading || form.disabled"
-        (onClick)="addEvaluationCriterion()"/>
+      <div class="flex align-items-center gap-2">
+        <p-button
+          icon="pi pi-trash"
+          severity="danger"
+          [text]="true"
+          size="small"
+          [ariaLabel]="'taskTypes.dfm.fields.removeAllCriteria' | transloco"
+          [pTooltip]="'taskTypes.dfm.fields.removeAllCriteria' | transloco"
+          tooltipPosition="top"
+          [showDelay]="500"
+          [disabled]="loading || form.disabled || !evaluationCriteria.length"
+          (onClick)="removeAllEvaluationCriteria()"/>
+        <p-button
+          [label]="'taskTypes.dfm.fields.addCriterion' | transloco"
+          icon="pi pi-plus"
+          severity="help"
+          size="small"
+          [disabled]="loading || form.disabled"
+          (onClick)="addEvaluationCriterion()"/>
+      </div>
     </div>
 
     @for (criterion of evaluationCriteria.controls; track criterion; let index = $index) {
@@ -42,6 +55,9 @@
             severity="danger"
             [text]="true"
             [ariaLabel]="'taskTypes.dfm.fields.removeCriterion' | transloco"
+            [pTooltip]="'taskTypes.dfm.fields.removeCriterion' | transloco"
+            tooltipPosition="top"
+            [showDelay]="500"
             [disabled]="loading || form.disabled"
             (onClick)="removeEvaluationCriterion(index)"/>
         </div>
