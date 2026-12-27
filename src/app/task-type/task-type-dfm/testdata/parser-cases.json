@@ -929,12 +929,12 @@
   {
     "name": "chain not starting with the dimension name",
     "dfm": "fact F { x; };\ndimension Time { day - month; };\nF - Time;\n",
-    "valid": false
+    "valid": true
   },
   {
     "name": "second chain not starting with the dimension name",
     "dfm": "dimension Time { Time - month; day - year; };\n",
-    "valid": false
+    "valid": true
   },
   {
     "name": "chains starting with the dimension name in different case",
@@ -944,7 +944,8 @@
   {
     "name": "reference as first level with another name than the dimension",
     "dfm": "hierarchy h { a - b; };\ndimension d { {shared} h; };\n",
-    "valid": false
+    "valid": false,
+    "fragmentValid": true
   },
   {
     "name": "hierarchy declaration not starting with a dimension name",
@@ -979,27 +980,37 @@
   {
     "name": "name of another dimension as level",
     "dfm": "dimension Store { Store - Time; };\ndimension Time { Time - day; };\n",
-    "valid": false
+    "valid": true
   },
   {
     "name": "name of an earlier dimension as level",
     "dfm": "dimension Time { Time - day; };\ndimension Store { Store - Time; };\n",
-    "valid": false
+    "valid": true
   },
   {
     "name": "name of another dimension as descriptive level",
     "dfm": "dimension Store { Store - {descriptive} Time; };\ndimension Time { Time - day; };\n",
-    "valid": false
+    "valid": true
   },
   {
     "name": "name of another dimension as level in different case",
     "dfm": "dimension Store { Store - TIME; };\ndimension time { time - day; };\n",
-    "valid": false
+    "valid": true
   },
   {
     "name": "name of another dimension as level in a model with a fact",
     "dfm": "fact F { x; };\ndimension Store { Store - Time; };\ndimension Time { Time - day; };\nF - Store;\nF - Time;\n",
-    "valid": false
+    "valid": true
+  },
+  {
+    "name": "dimension name later in a chain without a cycle",
+    "dfm": "fact F { x; };\ndimension Time { day - Time; };\nF - Time;\n",
+    "valid": true
+  },
+  {
+    "name": "fact and dimension with the same name but different level",
+    "dfm": "fact Time { x; };\ndimension Time { day; };\nTime - Time;\n",
+    "valid": true
   },
   {
     "name": "hierarchy level with the name of a dimension",

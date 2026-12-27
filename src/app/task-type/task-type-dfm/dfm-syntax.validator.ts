@@ -100,8 +100,6 @@ const MIN_CONNECTIONS = 2;
 interface LevelContainer {
   kind: 'dimension' | 'hierarchy';
   name: string;
-  // every chain of a dimension starts with the name of the dimension (a reference counts by its name)
-  startsWithOwnName: boolean;
   levels: Set<string>;
   chainParts: Set<string>;
   // the hierarchies the container refers to with {shared} or {cross}
@@ -112,7 +110,7 @@ interface LevelContainer {
 
 function levelContainer(kind: 'dimension' | 'hierarchy', name: string): LevelContainer {
   return {
-    kind, name, startsWithOwnName: true, levels: new Set<string>(), references: [], chainParts: new Set<string>(),
+    kind, name, levels: new Set<string>(), references: [], chainParts: new Set<string>(),
     incoming: new Map<string, Map<string, boolean[]>>()
   };
 }
@@ -188,7 +186,7 @@ class DfmSyntaxParser {
     return resolved && this.hasEnoughConnections(incoming)
       && (!this.complete || this.factName === null || this.dimensions.every(dimension => dimension.owner !== null))
       && this.containers.every(container => this.hasValidLevelConnections(container) && this.isAcyclic(container)
-        && this.hasUniqueLevelNames(container) && this.hasValidFactAndDimensionNames(container));
+        && this.hasUniqueLevelNames(container) && this.hasValidFactName(container));
   }
 
   // Peel off levels without successors, ignoring recursive connections (not in incoming).
@@ -209,18 +207,9 @@ class DfmSyntaxParser {
     return leaves.length === container.levels.size;
   }
 
-  // no level is named like the fact; every chain of a dimension starts with the name of the dimension, which is used
-  // for no other level, neither further down a chain nor in another dimension (hierarchy declarations are exempt)
-  private hasValidFactAndDimensionNames(container: LevelContainer): boolean {
-    if (this.factName !== null && container.levels.has(this.factName))
-      return false;
-    if (container.kind !== 'dimension')
-      return true;
-    // a recursive connection of the first level is not in `incoming`
-    if (!container.startsWithOwnName || container.incoming.has(container.name))
-      return false;
-    return ![...container.levels].some(level => level !== container.name
-      && this.dimensions.some(dimension => dimension.name === level));
+  // no level of a dimension or hierarchy declaration is named like the fact
+  private hasValidFactName(container: LevelContainer): boolean {
+    return this.factName === null || !container.levels.has(this.factName);
   }
 
   private hasValidLevelConnections(container: LevelContainer): boolean {
@@ -301,8 +290,6 @@ class DfmSyntaxParser {
         return false;
       if (first && chain.headIsReference)
         dimension.firstChainReference = chain.head;
-      if (chain.head !== name)
-        levels.startsWithOwnName = false;
       first = false;
       if (!this.semicolon('CHAIN'))
         return false;
