@@ -1005,5 +1005,42 @@
     "name": "hierarchy level with the name of a dimension",
     "dfm": "hierarchy h { Time - x; };\ndimension Time { Time - day; };\ndimension Store { Store - {shared} h; };\ndimension Shop { Shop - {shared} h; };\n",
     "valid": true
+  },
+  {
+    "name": "keyword as fact name",
+    "dfm": "fact Dimension { x; };\n",
+    "valid": false
+  },
+  {
+    "name": "keyword as dimension name",
+    "dfm": "fact A { x; };\ndimension FACT { FACT - u; };\nA - FACT;\n",
+    "valid": false
+  },
+  {
+    "name": "keyword as hierarchy name",
+    "dfm": "hierarchy hierarchy { a; };\n",
+    "valid": false,
+    "fragmentValid": false
+  },
+  {
+    "name": "keywords and markers as measure, level and description names",
+    "dfm": "fact f { fact; {descriptive} shared; };\ndimension d { d -[cross]- hierarchy - dimension - cross - descriptive; };\nf -[hierarchy]- d;\n",
+    "valid": true
+  },
+  {
+    "name": "marker as fact name",
+    "dfm": "fact shared { x; };\n",
+    "valid": false
+  },
+  {
+    "name": "marker as dimension name",
+    "dfm": "fact A { x; };\ndimension Cross { Cross - u; };\nA - Cross;\n",
+    "valid": false
+  },
+  {
+    "name": "marker as hierarchy name",
+    "dfm": "hierarchy descriptive { a; };\n",
+    "valid": false,
+    "fragmentValid": false
   }
 ]

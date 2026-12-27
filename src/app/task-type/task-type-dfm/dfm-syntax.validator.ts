@@ -33,6 +33,8 @@ const WORD_PATTERN = new RegExp(`^${WORD}$`, 'u');
 const WHITESPACE_PATTERN = new RegExp(`^${WHITESPACE}$`, 'u');
 const COMMENT_PATTERN = new RegExp(`^${COMMENT}$`, 'u');
 const SUPPLEMENTARY_CHARACTER = /[\u{10000}-\u{10FFFF}]/u;
+// cannot be the name of a fact, dimension or hierarchy
+const DECLARATION_KEYWORDS = new Set(['fact', 'dimension', 'hierarchy', 'descriptive', 'shared', 'cross']);
 
 /**
  * Mirrors DfmParser.parse. With `fragment`, it mirrors DfmParser.parseFragment, which is used for parts of a model
@@ -259,7 +261,7 @@ class DfmSyntaxParser {
   }
 
   private parseFact(): boolean {
-    const name = this.takeName();
+    const name = this.takeDeclarationName();
     if (name === null || !this.expect('{'))
       return false;
 
@@ -283,7 +285,7 @@ class DfmSyntaxParser {
   }
 
   private parseDimension(): boolean {
-    const name = this.takeName();
+    const name = this.takeDeclarationName();
     if (name === null || !this.expect('{') || this.dimensions.some(dimension => dimension.name === name))
       return false;
 
@@ -314,7 +316,7 @@ class DfmSyntaxParser {
   // hierarchy Name { chain; chain; }: at least one chain, every chain starts with the level of the first chain
   // and that level is no reference
   private parseHierarchyDeclaration(): boolean {
-    const name = this.takeName();
+    const name = this.takeDeclarationName();
     if (name === null || !this.expect('{') || this.is('}'))
       return false;
 
@@ -504,6 +506,15 @@ class DfmSyntaxParser {
   // names are compared without regard to case, so they are kept in lower case
   private takeName(): string | null {
     return this.takeWord()?.toLowerCase() ?? null;
+  }
+
+  private takeDeclarationName(): string | null {
+    const name = this.takeName();
+    if (name === null || !DECLARATION_KEYWORDS.has(name))
+      return name;
+    const token = this.tokens[this.position - 1];
+    this.issue = {offset: token.offset, length: token.value.length, code: 'DECLARATION_NAME_KEYWORD'};
+    return null;
   }
 
   private takeWord(): string | null {

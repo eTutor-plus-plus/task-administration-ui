@@ -10,6 +10,16 @@ const validModels = readdirSync(FIXTURE_DIRECTORY)
   .map(file => [file.replace(/\.dfm$/, ''), readFileSync(join(FIXTURE_DIRECTORY, file), 'utf8')]);
 
 describe('isValidDfmSyntax', () => {
+  it.each(['fact Hierarchy { x; };', 'dimension Fact { Fact; };', 'hierarchy Dimension { a; };',
+    'fact Shared { x; };', 'dimension cross { cross; };', 'hierarchy DESCRIPTIVE { a; };'])(
+    'marks a keyword used as declaration name (%s)', source => {
+      const name = source.split(' ')[1];
+
+      expect(getDfmSyntaxIssue(source)).toEqual(expect.objectContaining({
+        code: 'DECLARATION_NAME_KEYWORD', column: source.indexOf(name) + 1, endColumn: source.indexOf(name) + 1 + name.length
+      }));
+    });
+
   it.each([
     ['DECLARATION', 'fact F { a; }', 'dimension D { D; };'],
     ['CONNECTION', 'Sales - Time', 'Sales - Place;'],

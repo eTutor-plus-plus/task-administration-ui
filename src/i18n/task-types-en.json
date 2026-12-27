@@ -341,6 +341,7 @@
         "EXPECTED_SEMICOLON_CHAIN": "Expected ';' after the chain.",
         "EXPECTED_SEMICOLON_FACT_FIELD": "Expected ';' after fact field.",
         "EXPECTED_SEMICOLON_CONNECTION": "The connection between fact '{{fact}}' and dimension '{{dimension}}' must end with a semicolon ';'.",
+        "DECLARATION_NAME_KEYWORD": "The reserved words 'fact', 'dimension', 'hierarchy', 'descriptive', 'shared' and 'cross' cannot be the name of a fact, dimension or hierarchy.",
         "outdated": "These errors refer to an earlier version. Check the model again.",
         "pointsTotalMismatch": "The sum of criterion points must equal the task's maximum points.",
         "copyToClipboard": "The text could not be copied to the clipboard.",
