@@ -39,11 +39,7 @@
       </tr>
       <tr>
         <th scope="row" transloco="submission.fields.generalFeedback"></th>
-        @if (isDfm) {
-          <td class="dfm-summary">{{ gradingResult.grading.generalFeedback }}</td>
-        } @else {
-          <td [innerHTML]="gradingResult.grading.generalFeedback"></td>
-        }
+        <td [class.dfm-summary]="isDfm" [innerHTML]="gradingResult.grading.generalFeedback"></td>
       </tr>
     }
     <tr>

@@ -1,3 +1,7 @@
+/**
+ * @jest-environment jsdom
+ */
+// happy-dom breaks Angular's HTML sanitizer, which the [innerHTML] bindings need
 import { Component, forwardRef, Input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
@@ -92,5 +96,18 @@ describe('TaskSubmissionComponent', () => {
     expect(table.textContent).toContain('Summary');
     expect(table.textContent).toContain('7');
     expect(table.querySelector('pre code').textContent).toBe('City - Region;');
+  });
+
+  it('shows the escaped RUN input echo as text with line breaks', async () => {
+    jest.spyOn(TestBed.inject(TaskService), 'submit').mockResolvedValue({
+      submissionId: null,
+      grading: {maxPoints: 10, points: 0, generalFeedback: 'a -&gt; b;\n&lt;img&gt;', criteria: []}
+    });
+    component.form.patchValue({mode: 'RUN', feedbackLevel: 1, submission: 'fact F { m; };'});
+    await component.submit();
+    fixture.detectChanges();
+    const summary = fixture.nativeElement.querySelector('.dfm-summary');
+    expect(summary.textContent).toBe('a -> b;\n<img>');
+    expect(summary.querySelector('img')).toBeNull();
   });
 });
