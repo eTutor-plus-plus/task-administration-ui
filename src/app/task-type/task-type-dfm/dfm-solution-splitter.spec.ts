@@ -24,17 +24,17 @@ describe('splitDfmSolution', () => {
     ]);
     expect(parts.map(part => part.subtree)).toEqual([
       sales,
-      [store, city, vat].join('\n'),
-      [customer, city, vat].join('\n'),
-      [product, vat].join('\n'),
-      [city, vat].join('\n'),
+      '',
+      '',
+      '',
+      '',
       vat,
-      [sales, store, city, vat, 'Sales - Store;'].join('\n'),
-      [sales, customer, city, vat, 'Sales (=[buyer]=) Customer;'].join('\n'),
-      [sales, product, vat, 'Sales - Product;'].join('\n'),
+      '',
+      '',
+      '',
       solution
     ]);
-    expect(parts.every(part => isValidDfmSyntax(part.subtree, {fragment: true}))).toBe(true);
+    expect(parts.filter(part => part.subtree).every(part => isValidDfmSyntax(part.subtree, {fragment: true}))).toBe(true);
   });
 
   it('creates one part for every connection of the same dimension', () => {
@@ -46,16 +46,42 @@ describe('splitDfmSolution', () => {
     ]);
   });
 
-  it('resolves differently cased dimension and hierarchy names separately', () => {
+  it('uses the referenced dimension when deciding whether to leave a connection empty', () => {
     const source = 'fact F { a; }; dimension D { d - {shared} H; d - p - {shared} H; };'
-      + ' dimension d { e - {shared} h; e - q - {shared} h; };'
-      + ' hierarchy H { x; }; hierarchy h { y; }; F - D; F - d;';
+      + ' dimension d { d - e; };'
+      + ' hierarchy H { x; }; F - D; F - d;';
     const parts = splitDfmSolution(source);
 
-    expect(parts.find(part => part.kind === 'dimension' && part.name === 'D')?.subtree)
-      .toBe('dimension D { d - {shared} H; d - p - {shared} H; };\nhierarchy H { x; };');
-    expect(parts.find(part => part.kind === 'dimension' && part.name === 'd')?.subtree)
-      .toBe('dimension d { e - {shared} h; e - q - {shared} h; };\nhierarchy h { y; };');
+    expect(parts.find(part => part.kind === 'connection' && part.name === 'F-D')?.subtree).toBe('');
+    expect(parts.find(part => part.kind === 'connection' && part.name === 'F-d')?.subtree)
+      .toBe('fact F { a; };\ndimension d { d - e; };\nF - d;');
+  });
+
+  it('ignores references in comments', () => {
+    const source = [
+      'fact F { a; };',
+      'dimension D { D - {shared} H; };',
+      'dimension E { E - {shared} H; };',
+      'dimension G { G - {cross} C; };',
+      'dimension Plain { Plain - value; // {cross} ignored',
+      '};',
+      'hierarchy H { level - {cross} C; };',
+      'hierarchy C { value; };',
+      'F - D;', 'F - E;', 'F - G;', 'F - Plain;'
+    ].join('\n');
+
+    const parts = splitDfmSolution(source);
+
+    expect(parts.map(part => [part.kind, part.name, part.subtree === ''])).toEqual([
+      ['fact', 'F', false],
+      ['dimension', 'D', true], ['dimension', 'E', true], ['dimension', 'G', true],
+      ['dimension', 'Plain', false],
+      ['hierarchy', 'H', true], ['hierarchy', 'C', false],
+      ['connection', 'F-D', true], ['connection', 'F-E', true], ['connection', 'F-G', true],
+      ['connection', 'F-Plain', false],
+      ['solution', '', false]
+    ]);
+    expect(parts.find(part => part.name === 'F-Plain')?.subtree).toContain('F - Plain;');
   });
 
   it('does not split a solution with syntax errors', () => {

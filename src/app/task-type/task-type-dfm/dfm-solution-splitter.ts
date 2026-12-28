@@ -11,7 +11,7 @@ export interface DfmSolutionPart {
   kind: DfmSolutionPartKind;
   /** The declared name, or the names of the fact and the dimension of a connection; empty for the whole solution. */
   name: string;
-  /** A model fragment containing the part and everything it refers to. */
+  /** A model fragment, or empty for a dimension or hierarchy with references or a connection to such a dimension. */
   subtree: string;
 }
 
@@ -51,11 +51,20 @@ export function splitDfmSolution(source: string): DfmSolutionPart[] {
   const parts = (['fact', 'dimension', 'hierarchy', 'connection'] as const).flatMap(kind =>
     declarations.filter(declaration => declaration.kind === kind).map((declaration): DfmSolutionPart => {
       if (kind !== 'connection')
-        return {kind, name: declaration.name, subtree: toSubtree(declaration)};
+        return {
+          kind,
+          name: declaration.name,
+          subtree: (kind === 'dimension' || kind === 'hierarchy') && declaration.references.length
+            ? '' : toSubtree(declaration)
+        };
 
       const fact = find('fact', declaration.name);
       const dimension = find('dimension', declaration.dimension);
-      return {kind, name: `${fact.name}-${dimension.name}`, subtree: toSubtree(fact, dimension, declaration)};
+      return {
+        kind,
+        name: `${fact.name}-${dimension.name}`,
+        subtree: dimension.references.length ? '' : toSubtree(fact, dimension, declaration)
+      };
     }));
   return [...parts, {kind: 'solution', name: '', subtree: source.trim()}];
 }

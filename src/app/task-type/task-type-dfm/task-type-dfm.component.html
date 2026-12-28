@@ -65,7 +65,8 @@
         <div class="grid formgrid p-fluid">
           <div class="field col-12 md:col-6">
             <label [for]="'criterion-name-' + index" transloco="taskTypes.dfm.fields.name"></label>
-            <input [id]="'criterion-name-' + index" type="text" pInputText formControlName="name" maxlength="255">
+            <input [id]="'criterion-name-' + index" type="text" pInputText formControlName="name" maxlength="255"
+                   class="line-height-3">
             @if (criterion.controls.name.dirty || criterion.controls.name.touched) {
               <small class="block mt-1 p-error">
                 {{ getError(criterion.controls.name, 'taskTypes.dfm.fields.name') }}
@@ -77,6 +78,7 @@
             <label [for]="'criterion-points-' + index" transloco="taskTypes.dfm.fields.points"></label>
             <p-inputNumber
               [inputId]="'criterion-points-' + index"
+              inputStyleClass="line-height-3"
               formControlName="points"
               mode="decimal"
               [min]="0"

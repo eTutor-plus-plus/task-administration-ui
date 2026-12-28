@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTransloco, TranslocoService, TranslocoTestingModule } from '@ngneat/transloco';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { ControlValueAccessor, FormControl, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { ControlValueAccessor, FormControl, NG_VALUE_ACCESSOR, Validators } from '@angular/forms';
 import { MonacoEditorModule } from 'ngx-monaco-editor-v2';
 import { MessageService } from 'primeng/api';
 import type { editor } from 'monaco-editor';
@@ -413,11 +413,11 @@ describe('DfmModelEditorComponent template', () => {
         DfmModelEditorComponent,
         TranslocoTestingModule.forRoot({
           langs: {en: {taskTypes: {dfm: {
-            fields: {checkSubmodel: 'Check submodel'},
+            fields: {checkSubmodel: 'Check submodel', subtree: 'Submodel'},
             errors: {invalidSyntax: 'Local error'},
             check: {valid: 'Submodel is valid', outdated: 'Check result is outdated'},
             graph: {position: 'line {{line}}, column {{column}}'}
-          }}}},
+          }}, validation: {required: '{{field}} must not be empty!'}}},
           translocoConfig: {availableLangs: ['en'], defaultLang: 'en'},
           preloadLangs: true
         })
@@ -450,6 +450,19 @@ describe('DfmModelEditorComponent template', () => {
     component.control.setValue('dimension D { D - level; };');
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Check result is outdated');
+  });
+
+  it('shows the required error when a touched submodel becomes empty', () => {
+    component.control.addValidators(Validators.required);
+    component.control.markAsTouched();
+    component.control.setValue('');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Submodel must not be empty!');
+
+    component.control.setValue('dimension D { D; };');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Submodel must not be empty!');
   });
 
   it('shows fragment errors with positions and marks them outdated after editing', async () => {

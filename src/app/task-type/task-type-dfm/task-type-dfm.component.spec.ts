@@ -66,6 +66,7 @@ describe('TaskTypeDfmComponent', () => {
     component.addEvaluationCriterion();
 
     expect(component.evaluationCriteria.length).toBe(1);
+    expect(component.evaluationCriteria.at(0).controls.subtree.touched).toBe(false);
 
     component.removeEvaluationCriterion(0);
     expect(component.evaluationCriteria.length).toBe(0);
@@ -106,6 +107,12 @@ describe('TaskTypeDfmComponent', () => {
       'taskTypes.dfm.split.connection (2)', 'taskTypes.dfm.split.solution'
     ]);
     expect(component.evaluationCriteria.controls.every(criterion => criterion.controls.points.value === null)).toBe(true);
+    expect(component.evaluationCriteria.controls.every(criterion =>
+      criterion.controls.points.touched && criterion.controls.points.hasError('required')
+    )).toBe(true);
+    expect(component.evaluationCriteria.controls.every(criterion =>
+      criterion.controls.subtree.touched && !criterion.controls.subtree.hasError('required')
+    )).toBe(true);
     expect(component.evaluationCriteria.dirty).toBe(true);
   });
 
@@ -119,6 +126,31 @@ describe('TaskTypeDfmComponent', () => {
     confirm.mock.calls[0][0].accept!();
     expect(component.evaluationCriteria.length).toBe(2);
     expect(component.evaluationCriteria.at(0).controls.subtree.value).toBe('fact Sales { amount; };');
+    expect(component.evaluationCriteria.controls.every(criterion => criterion.controls.points.touched)).toBe(true);
+    expect(component.evaluationCriteria.controls.every(criterion => criterion.controls.subtree.touched)).toBe(true);
+  });
+
+  it('requires a submodel for generated dimensions, hierarchies and connections with references', () => {
+    component.splitSolution([
+      'fact F { a; };',
+      'dimension D { D - {shared} H; };',
+      'dimension E { E - {shared} H; };',
+      'hierarchy H { level - {cross} C; };',
+      'dimension G { G - {cross} C; };',
+      'hierarchy C { value; };',
+      'F - D;', 'F - E;', 'F - G;'
+    ].join('\n'));
+
+    const controls = component.evaluationCriteria.controls;
+    expect(controls).toHaveLength(10);
+    for (const index of [1, 2, 3, 4, 6, 7, 8]) {
+      expect(controls[index].controls.name.value).toBeTruthy();
+      expect(controls[index].controls.subtree.value).toBe('');
+      expect(controls[index].controls.subtree.touched).toBe(true);
+      expect(controls[index].controls.subtree.hasError('required')).toBe(true);
+    }
+    expect(controls[5].controls.subtree.value).toBe('hierarchy C { value; };');
+    expect(controls[9].controls.subtree.value).toContain('fact F { a; };');
   });
 
   it('should load evaluation criteria when editing a task', () => {
@@ -269,6 +301,7 @@ describe('TaskTypeDfmComponent template', () => {
         TranslocoTestingModule.forRoot({
           langs: {en: {taskTypes: {dfm: {
             fields: {
+              points: 'Points',
               removeAllCriteria: 'Delete all evaluation criteria',
               removeCriterion: 'Remove criterion'
             },
@@ -278,7 +311,7 @@ describe('TaskTypeDfmComponent template', () => {
               delete: 'Delete',
               cancel: 'Cancel'
             }
-          }}}},
+          }}, validation: {required: '{{field}} must not be empty!'}}},
           translocoConfig: {availableLangs: ['en'], defaultLang: 'en'},
           preloadLangs: true
         })
@@ -331,6 +364,35 @@ describe('TaskTypeDfmComponent template', () => {
     (buttons[0].nativeElement.querySelector('button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(component.evaluationCriteria.length).toBe(1);
+  });
+
+  it('applies the increased line height to both criterion inputs', () => {
+    component.addEvaluationCriterion();
+    fixture.detectChanges();
+
+    const name = fixture.nativeElement.querySelector('#criterion-name-0') as HTMLInputElement;
+    const points = fixture.nativeElement.querySelector('#criterion-points-0') as HTMLInputElement;
+    expect(name.classList.contains('line-height-3')).toBe(true);
+    expect(points.classList.contains('line-height-3')).toBe(true);
+  });
+
+  it('shows required point errors immediately after splitting and clears them when points are entered', () => {
+    component.splitSolution('fact Sales { amount; };');
+    fixture.detectChanges();
+
+    const pointErrors = () => Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('p-inputnumber + small')
+    ).map(error => error.textContent?.trim());
+
+    expect(pointErrors()).toEqual(['Points must not be empty!', 'Points must not be empty!']);
+
+    component.evaluationCriteria.at(0).controls.points.setValue(0);
+    fixture.detectChanges();
+    expect(pointErrors()).toEqual(['', 'Points must not be empty!']);
+
+    component.addEvaluationCriterion();
+    fixture.detectChanges();
+    expect(pointErrors()).toEqual(['', 'Points must not be empty!']);
   });
 
   it('preserves criteria on cancellation and deletes them on confirmation', async () => {

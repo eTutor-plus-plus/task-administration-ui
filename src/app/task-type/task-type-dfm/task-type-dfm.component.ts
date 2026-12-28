@@ -166,13 +166,16 @@ export class TaskTypeDfmComponent extends TaskTypeFormComponent<TaskTypeForm> im
       // several connections may join the same fact and dimension
       const occurrence = (occurrences.get(name) ?? 0) + 1;
       occurrences.set(name, occurrence);
-      this.evaluationCriteria.push(this.createCriterionForm({
+      const criterion = this.createCriterionForm({
         name: occurrence > 1 ? `${name} (${occurrence})` : name,
         points: null,
         subtree: part.subtree,
         partialSolution: false,
         allowIncorrectFactClass: false
-      }), {emitEvent: false});
+      });
+      criterion.controls.points.markAsTouched({onlySelf: true});
+      criterion.controls.subtree.markAsTouched({onlySelf: true});
+      this.evaluationCriteria.push(criterion, {emitEvent: false});
     }
     this.evaluationCriteria.markAsDirty();
     this.evaluationCriteria.updateValueAndValidity();
