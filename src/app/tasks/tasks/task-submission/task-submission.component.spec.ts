@@ -94,7 +94,8 @@ describe('TaskSubmissionComponent', () => {
     fixture.detectChanges();
     const table = fixture.nativeElement.querySelector('.result-table');
     expect(table.textContent).toContain('Summary');
-    expect(table.textContent).toContain('7');
+    expect(table.textContent.includes('7')).toBe(mode !== 'RUN');
+    expect(table.textContent.includes('10')).toBe(mode !== 'RUN');
     expect(table.querySelector('pre code').textContent).toBe('City - Region;');
   });
 

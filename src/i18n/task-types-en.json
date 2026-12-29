@@ -305,7 +305,6 @@
     "dfm": {
       "title": "DFM",
       "fields": {
-        "checkNames": "Check attribute names generally",
         "solution": "Solution",
         "clearSolution": "Clear solution",
         "copySolution": "Copy solution",
@@ -323,7 +322,11 @@
         "points": "Points",
         "subtree": "DFM submodel",
         "partialSolution": "Evaluate as partial solution",
-        "allowIncorrectFactClass": "Check attribute names"
+        "allowIncorrectFactClass": "Check fact name only",
+        "allowIncorrectFactClassUnavailable": "Not available: for the whole solution the entire model is checked, not only the fact name.",
+        "allowIncorrectFactClassHint": "Only the name of the fact is checked. Measures, descriptive attributes and connections to dimensions are ignored.",
+        "partialSolutionHint": "Branches of a dimension or hierarchy may be missing, at least one branch of the criterion must be correct. Branches that are not part of the solution are not allowed.",
+        "partialSolutionUnavailable": "Not available: the whole solution is always evaluated completely."
       },
       "split": {
         "fact": "Fact '{{name}}'",

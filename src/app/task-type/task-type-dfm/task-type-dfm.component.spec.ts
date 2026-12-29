@@ -53,7 +53,6 @@ describe('TaskTypeDfmComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
-    expect(component.form.controls.checkNames).toBeDefined();
   });
 
   it('should not add grading settings for exam tasks', () => {
@@ -153,10 +152,33 @@ describe('TaskTypeDfmComponent', () => {
     expect(controls[9].controls.subtree.value).toContain('fact F { a; };');
   });
 
+  it('should disable the evaluation options only for criteria with the whole solution', () => {
+    const solution = 'fact Sales { amount; }; dimension Time { Time; }; Sales - Time;';
+    const options = {partialSolution: true, allowIncorrectFactClass: true};
+    component.formData = {
+      solution,
+      evaluationCriteria: [
+        {name: 'All', points: 5, subtree: `// all\n${solution}`, ...options},
+        {name: 'Time', points: 5, subtree: 'dimension Time { Time; };', ...options}
+      ]
+    };
+    const [whole, time] = component.evaluationCriteria.controls;
+
+    expect(component.wholeSolutionCriteria.has(whole)).toBe(true);
+    expect(whole.value).toMatchObject({partialSolution: false, allowIncorrectFactClass: false});
+    expect(component.wholeSolutionCriteria.has(time)).toBe(false);
+    expect(time.value).toMatchObject(options);
+
+    time.controls.subtree.setValue(solution);
+    expect(time.value).toMatchObject({partialSolution: false, allowIncorrectFactClass: false});
+
+    component.form.controls.solution.setValue('fact Sales { total; };');
+    expect(component.wholeSolutionCriteria.size).toBe(0);
+  });
+
   it('should load evaluation criteria when editing a task', () => {
     component.formData = {
-      checkNames: true,
-      solution: 'fact Sales { amount; };',
+      solution: 'fact Sales { amount; }; dimension Time { Time; }; Sales - Time;',
       evaluationCriteria: [{
         name: 'Revenue',
         points: 10,
@@ -181,7 +203,6 @@ describe('TaskTypeDfmComponent', () => {
       partialSolution: true,
       allowIncorrectFactClass: false
     }]);
-    expect(component.form.value.checkNames).toBe(true);
   });
 
   it('should allow no evaluation criteria', () => {
@@ -393,6 +414,20 @@ describe('TaskTypeDfmComponent template', () => {
     component.addEvaluationCriterion();
     fixture.detectChanges();
     expect(pointErrors()).toEqual(['', 'Points must not be empty!']);
+  });
+
+  it('greys out both checkboxes for the whole solution and explains them', () => {
+    component.form.controls.solution.setValue('fact Sales { amount; }; dimension Time { Time; }; '
+      + 'dimension Shop { Shop; }; Sales - Time; Sales - Shop;');
+    component.splitSolution(component.form.controls.solution.value!);
+    fixture.detectChanges();
+
+    for (const id of ['criterion-partial-', 'criterion-incorrect-class-']) {
+      const boxes = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll(`input[id^="${id}"]`));
+      expect(boxes.map(box => (box as HTMLInputElement).disabled)).toEqual([false, false, false, false, false, true]);
+    }
+    expect(fixture.debugElement.queryAll(By.css('.field-checkbox'))
+      .filter(element => element.injector.get(Tooltip, null))).toHaveLength(12);
   });
 
   it('preserves criteria on cancellation and deletes them on confirmation', async () => {

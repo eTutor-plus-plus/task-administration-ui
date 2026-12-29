@@ -29,14 +29,16 @@
   <div class="surface-border border-top-1 opacity-50 mb-4"></div>
   <table class="result-table mb-3">
     @if (!syntaxOnly) {
-      <tr>
-        <th scope="row" transloco="submission.fields.maxPoints"></th>
-        <td>{{ gradingResult.grading.maxPoints }}</td>
-      </tr>
-      <tr>
-        <th scope="row" transloco="submission.fields.points"></th>
-        <td>{{ gradingResult.grading.points }}</td>
-      </tr>
+      @if (showPoints) {
+        <tr>
+          <th scope="row" transloco="submission.fields.maxPoints"></th>
+          <td>{{ gradingResult.grading.maxPoints }}</td>
+        </tr>
+        <tr>
+          <th scope="row" transloco="submission.fields.points"></th>
+          <td>{{ gradingResult.grading.points }}</td>
+        </tr>
+      }
       <tr>
         <th scope="row" transloco="submission.fields.generalFeedback"></th>
         <td [class.dfm-summary]="isDfm" [innerHTML]="gradingResult.grading.generalFeedback"></td>
@@ -49,7 +51,7 @@
           @for (criterion of gradingResult.grading.criteria; track $index) {
             <tr>
               <th scope="row">{{ criterion.name }}</th>
-              @if (!syntaxOnly) {
+              @if (showPoints) {
                 <td>{{ criterion.points }}</td>
               }
               <td [class.dfm-feedback]="isDfm" [innerHTML]="trustHtml(criterion.feedback)"></td>

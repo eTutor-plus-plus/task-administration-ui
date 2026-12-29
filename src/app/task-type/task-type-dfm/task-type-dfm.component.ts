@@ -21,12 +21,11 @@ import { TooltipModule } from 'primeng/tooltip';
 
 import { TaskTypeFormComponent } from '../task-type-form.component';
 import { TaskForm } from '../task.form';
-import { getDfmSyntaxIssue } from './dfm-syntax.validator';
+import { getDfmSyntaxIssue, tokenize } from './dfm-syntax.validator';
 import { DfmModelEditorComponent } from './dfm-model-editor.component';
 import { DfmSolutionPart, splitDfmSolution } from './dfm-solution-splitter';
 
 interface TaskTypeForm {
-  checkNames: FormControl<boolean | null>;
   solution: FormControl<string | null>;
   evaluationCriteria: FormArray<EvaluationCriterionForm>;
 }
@@ -68,6 +67,8 @@ type EvaluationCriterionForm = FormGroup<{
 export class TaskTypeDfmComponent extends TaskTypeFormComponent<TaskTypeForm> implements OnDestroy {
 
   readonly evaluationCriteria = new FormArray<EvaluationCriterionForm>([], [this.pointsTotalValidator()]);
+  /** The criteria that evaluate the whole solution, which allow neither a partial solution nor a different fact. */
+  wholeSolutionCriteria = new Set<EvaluationCriterionForm>();
   private parentMaxPointsSubscription?: Subscription;
   private readonly confirmationService = inject(ConfirmationService);
 
@@ -97,13 +98,13 @@ export class TaskTypeDfmComponent extends TaskTypeFormComponent<TaskTypeForm> im
   }
 
   protected override initForm(): void {
-    this.form.addControl('checkNames', new FormControl<boolean>(false));
     this.form.addControl('solution', new FormControl<string | null>(null, [
       this.nonBlankValidator,
       Validators.maxLength(5000),
       this.dfmSyntaxValidator(false)
     ]));
     this.form.addControl('evaluationCriteria', this.evaluationCriteria);
+    this.form.valueChanges.subscribe(() => this.updateWholeSolutionCriteria());
   }
 
   addEvaluationCriterion(): void {
@@ -156,6 +157,20 @@ export class TaskTypeDfmComponent extends TaskTypeFormComponent<TaskTypeForm> im
 
   ngOnDestroy(): void {
     this.parentMaxPointsSubscription?.unsubscribe();
+  }
+
+  private updateWholeSolutionCriteria(): void {
+    // whitespace and comments do not make a submodel differ from the solution
+    const normalize = (model: string | null) => JSON.stringify(tokenize(model ?? '').map(token => token.value));
+    const solution = this.form.controls.solution.value?.trim() ? normalize(this.form.controls.solution.value) : null;
+    this.wholeSolutionCriteria = new Set(this.evaluationCriteria.controls.filter(
+      criterion => normalize(criterion.controls.subtree.value) === solution));
+    for (const criterion of this.wholeSolutionCriteria) {
+      for (const option of [criterion.controls.partialSolution, criterion.controls.allowIncorrectFactClass]) {
+        if (option.value)
+          option.setValue(false);
+      }
+    }
   }
 
   private replaceCriteria(parts: DfmSolutionPart[]): void {

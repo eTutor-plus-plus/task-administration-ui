@@ -102,6 +102,7 @@ export class TaskSubmissionComponent implements OnInit {
    */
   gradingResult?: SubmissionDto;
   syntaxOnly = false;
+  showPoints = true;
   readonly isDfm: boolean;
 
   /**
@@ -201,6 +202,7 @@ export class TaskSubmissionComponent implements OnInit {
 
       const {mode, feedbackLevel} = this.form.getRawValue();
       this.syntaxOnly = this.isDfm && feedbackLevel === 0;
+      this.showPoints = !this.syntaxOnly && !(this.isDfm && mode === 'RUN');
       this.gradingResult = await this.taskService.submit({
         taskId: this.dialogConf.data.taskId,
         language: this.form.value.language!,

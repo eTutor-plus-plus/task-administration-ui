@@ -311,7 +311,6 @@
     "dfm": {
       "title": "DFM",
       "fields": {
-        "checkNames": "Attributnamen generell prüfen",
         "solution": "Lösung",
         "clearSolution": "Lösung zurücksetzen",
         "copySolution": "Lösung kopieren",
@@ -329,7 +328,11 @@
         "points": "Punkte",
         "subtree": "DFM-Teilmodell",
         "partialSolution": "Als Teillösung bewerten",
-        "allowIncorrectFactClass": "Attributnamen prüfen"
+        "allowIncorrectFactClass": "Nur Faktname prüfen",
+        "allowIncorrectFactClassUnavailable": "Nicht verfügbar: Bei der Gesamtlösung wird nicht nur der Faktname geprüft, sondern das ganze Modell.",
+        "allowIncorrectFactClassHint": "Beim Fakt wird nur der Name geprüft. Kennzahlen, deskriptive Attribute und Verbindungen zu Dimensionen werden ignoriert.",
+        "partialSolutionHint": "Zweige einer Dimension oder Hierarchie dürfen fehlen, mindestens ein Zweig des Kriteriums muss stimmen. Zweige, die nicht in der Lösung vorkommen, sind nicht erlaubt.",
+        "partialSolutionUnavailable": "Nicht verfügbar: Die Gesamtlösung wird immer vollständig bewertet."
       },
       "split": {
         "fact": "Fakt '{{name}}'",
