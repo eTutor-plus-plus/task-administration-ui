@@ -115,6 +115,35 @@ describe('TaskTypeDfmComponent', () => {
     expect(component.evaluationCriteria.dirty).toBe(true);
   });
 
+  it('should distribute the maximum points and block splitting if they are too few', () => {
+    const solution = 'fact Sales { amount; }; dimension Time { Time; }; Sales - Time;';
+    component.form.controls.solution.setValue(solution);
+    component.splitOptions.controls.autoPoints.setValue(true);
+    expect(component.splitBlockedReason).toBeNull();
+
+    component.splitSolution(solution);
+
+    expect(component.evaluationCriteria.controls.map(criterion => criterion.controls.points.value))
+      .toEqual([3, 3, 2, 2]);
+    expect(component.evaluationCriteria.errors).toBeNull();
+
+    component.parentForm!.controls.maxPoints.setValue(3);
+    expect(component.splitBlockedReason).toBeTruthy();
+    component.splitOptions.controls.withoutSolution.setValue(true);
+    expect(component.splitBlockedReason).toBeNull();
+  });
+
+  it('should reject decimal criterion points', () => {
+    component.formData = {
+      solution: 'fact Sales { amount; };',
+      evaluationCriteria: [{name: 'Revenue', points: 2.5, subtree: 'fact Sales { amount; };'}]
+    };
+
+    const points = component.evaluationCriteria.at(0).controls.points;
+    expect(points.hasError('wholeNumber')).toBe(true);
+    expect(points.touched).toBe(true);
+  });
+
   it('should replace existing criteria only after confirmation', () => {
     const confirm = jest.spyOn(fixture.debugElement.injector.get(ConfirmationService), 'confirm');
     component.addEvaluationCriterion();
@@ -354,7 +383,7 @@ describe('TaskTypeDfmComponent template', () => {
       'button[aria-label="Delete all evaluation criteria"]'
     ) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    expect(fixture.debugElement.query(By.directive(Tooltip)).injector.get(Tooltip).content)
+    expect(fixture.debugElement.query(By.css('p-button[tooltipPosition="top"]')).injector.get(Tooltip).content)
       .toBe('Delete all evaluation criteria');
 
     component.addEvaluationCriterion();
@@ -426,7 +455,7 @@ describe('TaskTypeDfmComponent template', () => {
       const boxes = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll(`input[id^="${id}"]`));
       expect(boxes.map(box => (box as HTMLInputElement).disabled)).toEqual([false, false, false, false, false, true]);
     }
-    expect(fixture.debugElement.queryAll(By.css('.field-checkbox'))
+    expect(fixture.debugElement.queryAll(By.css('.surface-ground .field-checkbox'))
       .filter(element => element.injector.get(Tooltip, null))).toHaveLength(12);
   });
 

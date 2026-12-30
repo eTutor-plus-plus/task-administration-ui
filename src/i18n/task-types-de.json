@@ -343,7 +343,23 @@
         "confirmHeader": "Kriterien ersetzen",
         "confirmMessage": "Die vorhandenen Bewertungskriterien samt Punkten werden ersetzt. Fortfahren?",
         "replace": "Ersetzen",
-        "cancel": "Abbrechen"
+        "cancel": "Abbrechen",
+        "options": {
+          "autoPoints": "Punkte automatisch verteilen",
+          "autoPointsHint": "Verteilt die maximalen Punkte beim Aufteilen als ganze Punkte auf die Kriterien. Ohne Gesamtlösung zählen Dimensionen und Hierarchien doppelt so viel wie Fakt und Verbindungen. Mit Gesamtlösung zählen Fakt, Dimensionen und Hierarchien je 3 Anteile, Verbindungen und Gesamtlösung je 2 Anteile.",
+          "withoutReferences": "Ohne Referenzen aufteilen",
+          "withoutReferencesHint": "Dimensionen und Hierarchien mit shared oder cross werden ohne die referenzierten Hierarchien angeführt, Verbindungen ohne Fakt und Dimension. Ist die Option aus, bleiben Teilmodelle mit Referenzen leer.",
+          "withoutSolution": "Ohne Gesamtlösung",
+          "withoutSolutionHint": "Beim Aufteilen wird kein Kriterium für die Gesamtlösung erzeugt. Zusätzliche, falsche Elemente einer Abgabe werden dann möglicherweise nicht bestraft."
+        },
+        "unavailable": {
+          "emptySolution": "Zum Aufteilen wird eine Lösung benötigt.",
+          "loading": "Bitte warten, bis das Laden abgeschlossen ist.",
+          "readOnly": "Die Aufgabe kann nicht bearbeitet werden.",
+          "noMaxPoints": "Zur automatischen Verteilung werden die maximalen Punkte benötigt.",
+          "decimalMaxPoints": "{{points}} Punkte lassen sich nicht in ganze Punkte aufteilen.",
+          "tooFewPoints": "{{points}} Punkte reichen nicht für {{count}} Kriterien mit mindestens 1 Punkt."
+        }
       },
       "deleteCriteria": {
         "confirmHeader": "Alle Bewertungskriterien löschen",

@@ -337,7 +337,23 @@
         "confirmHeader": "Replace criteria",
         "confirmMessage": "The existing evaluation criteria and their points will be replaced. Continue?",
         "replace": "Replace",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "options": {
+          "autoPoints": "Distribute points automatically",
+          "autoPointsHint": "Splitting distributes the maximum points over the criteria as whole points. Without the entire solution, dimensions and hierarchies count twice as much as fact and connections. With the entire solution, fact, dimensions and hierarchies count 3 shares each, connections and entire solution 2 shares each.",
+          "withoutReferences": "Split without references",
+          "withoutReferencesHint": "Dimensions and hierarchies with shared or cross are listed without the referenced hierarchies, connections without fact and dimension. If the option is off, submodels with references stay empty.",
+          "withoutSolution": "Without entire solution",
+          "withoutSolutionHint": "Splitting creates no criterion for the entire solution. Additional, wrong elements of a submission might then not be penalized."
+        },
+        "unavailable": {
+          "emptySolution": "A solution is required for splitting.",
+          "loading": "Please wait until loading has finished.",
+          "readOnly": "The task cannot be edited.",
+          "noMaxPoints": "The maximum points are required for the automatic distribution.",
+          "decimalMaxPoints": "{{points}} points cannot be split into whole points.",
+          "tooFewPoints": "{{points}} points are not enough for {{count}} criteria with at least 1 point."
+        }
       },
       "deleteCriteria": {
         "confirmHeader": "Delete all evaluation criteria",

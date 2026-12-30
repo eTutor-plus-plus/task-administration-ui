@@ -441,7 +441,8 @@
   {
     "name": "reference to differently cased hierarchy",
     "dfm": "hierarchy City { a; };\ndimension d { d - x - {shared} CITY; d - y - {shared} city; };\n",
-    "valid": false
+    "valid": false,
+    "fragmentValid": true
   },
   {
     "name": "hierarchies declared twice with different case",
@@ -452,17 +453,20 @@
   {
     "name": "hierarchy referring to itself with different case",
     "dfm": "hierarchy A { x - {cross} a; };\n",
-    "valid": false
+    "valid": false,
+    "fragmentValid": true
   },
   {
     "name": "hierarchies referring to each other with different case",
     "dfm": "hierarchy a { x - {cross} B; };\nhierarchy b { y - {cross} A; };\n",
-    "valid": false
+    "valid": false,
+    "fragmentValid": true
   },
   {
     "name": "reference used as shared and cross with different case",
     "dfm": "hierarchy h { a; };\ndimension d { d - x - {shared} h; d - y - {cross} H; };\n",
-    "valid": false
+    "valid": false,
+    "fragmentValid": true
   },
   {
     "name": "connection to an undeclared fact with different case only in the dimension",
@@ -555,7 +559,8 @@
   {
     "name": "reference to an undeclared hierarchy",
     "dfm": "dimension x { x - {shared} h; };\n",
-    "valid": false
+    "valid": false,
+    "fragmentValid": true
   },
   {
     "name": "hierarchy declared twice",

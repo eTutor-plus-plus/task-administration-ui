@@ -23,7 +23,7 @@ import { TaskTypeFormComponent } from '../task-type-form.component';
 import { TaskForm } from '../task.form';
 import { getDfmSyntaxIssue, tokenize } from './dfm-syntax.validator';
 import { DfmModelEditorComponent } from './dfm-model-editor.component';
-import { DfmSolutionPart, splitDfmSolution } from './dfm-solution-splitter';
+import { distributePoints, DfmSolutionPart, DfmSplitOptions, splitDfmSolution } from './dfm-solution-splitter';
 
 interface TaskTypeForm {
   solution: FormControl<string | null>;
@@ -69,7 +69,15 @@ export class TaskTypeDfmComponent extends TaskTypeFormComponent<TaskTypeForm> im
   readonly evaluationCriteria = new FormArray<EvaluationCriterionForm>([], [this.pointsTotalValidator()]);
   /** The criteria that evaluate the whole solution, which allow neither a partial solution nor a different fact. */
   wholeSolutionCriteria = new Set<EvaluationCriterionForm>();
+  /** How to split the solution; not part of the task. */
+  readonly splitOptions = new FormGroup({
+    autoPoints: new FormControl(false, {nonNullable: true}),
+    withoutReferences: new FormControl(false, {nonNullable: true}),
+    withoutSolution: new FormControl(false, {nonNullable: true})
+  });
+  readonly splitOptionNames = ['autoPoints', 'withoutReferences', 'withoutSolution'] as const;
   private parentMaxPointsSubscription?: Subscription;
+  private splitCache?: { key: string; parts: DfmSolutionPart[] };
   private readonly confirmationService = inject(ConfirmationService);
 
   constructor() {
@@ -92,8 +100,13 @@ export class TaskTypeDfmComponent extends TaskTypeFormComponent<TaskTypeForm> im
 
   override set formData(data: unknown) {
     this.evaluationCriteria.clear({emitEvent: false});
-    for (const criterion of this.readCriteria(data))
-      this.evaluationCriteria.push(this.createCriterionForm(criterion), {emitEvent: false});
+    for (const criterion of this.readCriteria(data)) {
+      const form = this.createCriterionForm(criterion);
+      // decimal points of older tasks would otherwise make the form invalid without a message
+      if (form.controls.points.hasError('wholeNumber'))
+        form.controls.points.markAsTouched();
+      this.evaluationCriteria.push(form, {emitEvent: false});
+    }
     super.formData = data;
   }
 
@@ -131,17 +144,44 @@ export class TaskTypeDfmComponent extends TaskTypeFormComponent<TaskTypeForm> im
     });
   }
 
+  /** Why the solution cannot be split with automatic points, or null if it can. */
+  get splitBlockedReason(): string | null {
+    const {autoPoints, ...options} = this.splitOptions.getRawValue();
+    if (!autoPoints)
+      return null;
+
+    const points = this.parentForm?.controls.maxPoints.value;
+    if (points === null || points === undefined)
+      return this.translationService.translate('taskTypes.dfm.split.unavailable.noMaxPoints');
+    if (!Number.isInteger(points))
+      return this.translationService.translate('taskTypes.dfm.split.unavailable.decimalMaxPoints', {points});
+
+    const parts = this.readParts(this.form.controls.solution?.value ?? '', options);
+    if (parts.length && !distributePoints(parts.map(part => part.kind), points))
+      return this.translationService.translate('taskTypes.dfm.split.unavailable.tooFewPoints',
+        {points, count: parts.length});
+    return null;
+  }
+
   /**
-   * Replaces the evaluation criteria with one criterion per part of the solution. The points are not assigned.
+   * Replaces the evaluation criteria with one criterion per part of the solution. The points are only assigned if
+   * they are to be distributed automatically.
    *
    * @param solution A solution without syntax errors.
    */
   splitSolution(solution: string): void {
-    const parts = splitDfmSolution(solution);
+    const {autoPoints, ...options} = this.splitOptions.getRawValue();
+    const parts = splitDfmSolution(solution, options);
     if (!parts.length)
       return;
+    let points: number[] | null = null;
+    if (autoPoints) {
+      points = distributePoints(parts.map(part => part.kind), this.parentForm?.controls.maxPoints.value ?? NaN);
+      if (!points)
+        return;
+    }
     if (!this.evaluationCriteria.length) {
-      this.replaceCriteria(parts);
+      this.replaceCriteria(parts, points);
       return;
     }
 
@@ -151,7 +191,7 @@ export class TaskTypeDfmComponent extends TaskTypeFormComponent<TaskTypeForm> im
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: this.translationService.translate('taskTypes.dfm.split.replace'),
       rejectLabel: this.translationService.translate('taskTypes.dfm.split.cancel'),
-      accept: () => this.replaceCriteria(parts)
+      accept: () => this.replaceCriteria(parts, points)
     });
   }
 
@@ -173,17 +213,25 @@ export class TaskTypeDfmComponent extends TaskTypeFormComponent<TaskTypeForm> im
     }
   }
 
-  private replaceCriteria(parts: DfmSolutionPart[]): void {
+  // the reason is requested in every change detection cycle, so the solution is only split if something changed
+  private readParts(solution: string, options: DfmSplitOptions): DfmSolutionPart[] {
+    const key = JSON.stringify([solution, options]);
+    if (this.splitCache?.key !== key)
+      this.splitCache = {key, parts: splitDfmSolution(solution, options)};
+    return this.splitCache.parts;
+  }
+
+  private replaceCriteria(parts: DfmSolutionPart[], points: number[] | null): void {
     const occurrences = new Map<string, number>();
     this.evaluationCriteria.clear({emitEvent: false});
-    for (const part of parts) {
+    for (const [index, part] of parts.entries()) {
       const name = this.translationService.translate<string>(`taskTypes.dfm.split.${part.kind}`, {name: part.name});
       // several connections may join the same fact and dimension
       const occurrence = (occurrences.get(name) ?? 0) + 1;
       occurrences.set(name, occurrence);
       const criterion = this.createCriterionForm({
         name: occurrence > 1 ? `${name} (${occurrence})` : name,
-        points: null,
+        points: points?.[index] ?? null,
         subtree: part.subtree,
         partialSolution: false,
         allowIncorrectFactClass: false
@@ -220,7 +268,8 @@ export class TaskTypeDfmComponent extends TaskTypeFormComponent<TaskTypeForm> im
   private createCriterionForm(value?: EvaluationCriterionFormValue): EvaluationCriterionForm {
     return new FormGroup({
       name: new FormControl<string | null>(value?.name ?? '', [this.nonBlankValidator, Validators.maxLength(255)]),
-      points: new FormControl<number | null>(value?.points ?? null, [Validators.required, Validators.min(0)]),
+      points: new FormControl<number | null>(value?.points ?? null,
+        [Validators.required, Validators.min(0), this.wholeNumberValidator]),
       subtree: new FormControl<string | null>(value?.subtree ?? '', [
         this.nonBlankValidator,
         Validators.maxLength(5000),
@@ -233,6 +282,9 @@ export class TaskTypeDfmComponent extends TaskTypeFormComponent<TaskTypeForm> im
 
   private readonly nonBlankValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
     typeof control.value === 'string' && control.value.trim().length > 0 ? null : {required: true};
+
+  private readonly wholeNumberValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
+    typeof control.value === 'number' && !Number.isInteger(control.value) ? {wholeNumber: true} : null;
 
   private dfmSyntaxValidator(fragment: boolean): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {

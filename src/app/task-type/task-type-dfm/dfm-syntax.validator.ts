@@ -163,6 +163,8 @@ class DfmSyntaxParser {
 
     if (!this.resolveHierarchyReferences())
       return false;
+    if (!this.complete && this.factName === null && !this.dimensions.length && !this.hierarchyDeclarations.size)
+      this.declareConnectedElements();
 
     const incoming = new Map<string, Set<string>>();
     const addIncoming = (hierarchy: string, key: string) =>
@@ -409,12 +411,19 @@ class DfmSyntaxParser {
     return levels.chainParts.size === before ? null : {head, headIsReference};
   }
 
-  // every reference needs a declaration, a hierarchy is either shared or cross-dimensional, and declarations
-  // must not refer to themselves, neither directly nor through other declarations
+  // a fragment of connections only refers to a fact and dimensions that are declared elsewhere
+  private declareConnectedElements(): void {
+    this.factName = this.connections[0]?.fact ?? null;
+    for (const name of new Set(this.connections.map(connection => connection.dimension)))
+      this.dimensions.push({name, firstChainReference: null, owner: null});
+  }
+
+  // every reference needs a declaration (except in fragments), a hierarchy is either shared or cross-dimensional,
+  // and declarations must not refer to themselves, neither directly nor through other declarations
   private resolveHierarchyReferences(): boolean {
     const usedAs = new Map<string, string>();
     for (const reference of this.hierarchyReferences) {
-      if (!this.hierarchyDeclarations.has(reference.name))
+      if (this.complete && !this.hierarchyDeclarations.has(reference.name))
         return false;
       const firstUse = usedAs.get(reference.name);
       if (firstUse !== undefined && firstUse !== reference.kind)

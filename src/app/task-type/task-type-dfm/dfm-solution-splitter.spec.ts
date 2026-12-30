@@ -1,5 +1,5 @@
 import { isValidDfmSyntax } from './dfm-syntax.validator';
-import { splitDfmSolution } from './dfm-solution-splitter';
+import { distributePoints, DfmSolutionPartKind, splitDfmSolution } from './dfm-solution-splitter';
 
 describe('splitDfmSolution', () => {
   const sales = 'fact Sales { amount; {descriptive} clerk; };';
@@ -84,7 +84,47 @@ describe('splitDfmSolution', () => {
     expect(parts.find(part => part.name === 'F-Plain')?.subtree).toContain('F - Plain;');
   });
 
+  it('omits referenced parts and the whole solution on request', () => {
+    const solution = [sales, store, customer, product, city, vat, 'Sales -[buyer]- Store;', 'Sales - Customer;',
+      'Sales - Product;'].join('\n');
+
+    const parts = splitDfmSolution(solution, {withoutReferences: true, withoutSolution: true});
+
+    expect(parts.map(part => [part.kind, part.subtree])).toEqual([
+      ['fact', sales], ['dimension', store], ['dimension', customer], ['dimension', product],
+      ['hierarchy', city], ['hierarchy', vat],
+      ['connection', 'Sales -[buyer]- Store;'], ['connection', 'Sales - Customer;'],
+      ['connection', 'Sales - Product;']
+    ]);
+    expect(parts.every(part => isValidDfmSyntax(part.subtree, {fragment: true}))).toBe(true);
+  });
+
   it('does not split a solution with syntax errors', () => {
     expect(splitDfmSolution('fact F { a; }; dimension D { D; }; F - D')).toEqual([]);
+  });
+});
+
+describe('distributePoints', () => {
+  const kinds: DfmSolutionPartKind[] =
+    ['fact', 'dimension', 'dimension', 'dimension', 'connection', 'connection', 'connection'];
+
+  it.each([
+    ['without', kinds, [10, 20, 20, 20, 10, 10, 10]],
+    ['with', [...kinds, 'solution' as const], [15, 15, 15, 15, 10, 10, 10, 10]]
+  ])('weights the kinds %s the whole solution', (_, parts, expected) => {
+    expect(distributePoints(parts, 100)).toEqual(expected);
+  });
+
+  it.each([7, 8, 11, 33, 99])('distributes %i points completely and as whole points', maxPoints => {
+    const points = distributePoints(kinds, maxPoints)!;
+
+    expect(points.every(value => Number.isInteger(value) && value >= 1)).toBe(true);
+    expect(points.reduce((sum, value) => sum + value, 0)).toBe(maxPoints);
+  });
+
+  it('rejects points that cannot be distributed', () => {
+    expect(distributePoints(kinds, 6)).toBeNull();
+    expect(distributePoints(kinds, 10.5)).toBeNull();
+    expect(distributePoints([], 10)).toBeNull();
   });
 });

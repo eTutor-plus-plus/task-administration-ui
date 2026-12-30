@@ -113,7 +113,8 @@
     "min": "{{field}} must not be less than {{min}}.",
     "email": "{{field}} is not a valid email address.",
     "equals": "The values must be equal.",
-    "pattern": "{{field}} is invalid (required format: {{requiredPattern}})."
+    "pattern": "{{field}} is invalid (required format: {{requiredPattern}}).",
+    "wholeNumber": "{{field}} must be a whole number."
   },
   "common": {
     "new": "New",

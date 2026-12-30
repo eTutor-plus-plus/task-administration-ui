@@ -80,6 +80,9 @@ export class DfmModelEditorComponent implements OnDestroy {
   /** Whether the surrounding form is currently loading data. */
   @Input() loading = false;
 
+  /** Why the model cannot be split, shown as tooltip of the disabled split button. */
+  @Input() splitBlockedReason: string | null = null;
+
   /** Emits the model to split into evaluation criteria after it passed the syntax check. */
   @Output() readonly split = new EventEmitter<string>();
 
@@ -116,6 +119,25 @@ export class DfmModelEditorComponent implements OnDestroy {
   }
   get keys(): { field: string; clear: string; copy: string; check: string } {
     return TRANSLATION_KEYS[this.kind];
+  }
+
+  get splitDisabled(): boolean {
+    return this.loading || this.control.disabled || this.preview.loading || !this.control.value?.trim()
+      || !!this.splitBlockedReason;
+  }
+
+  /** Describes the split button, or why it is disabled. */
+  get splitTooltip(): string {
+    let key = 'taskTypes.dfm.fields.splitSolution';
+    if (this.loading || this.preview.loading)
+      key = 'taskTypes.dfm.split.unavailable.loading';
+    else if (this.control.disabled)
+      key = 'taskTypes.dfm.split.unavailable.readOnly';
+    else if (!this.control.value?.trim())
+      key = 'taskTypes.dfm.split.unavailable.emptySolution';
+    else if (this.splitBlockedReason)
+      return this.splitBlockedReason;
+    return this.translationService.translate(key);
   }
 
   getError(): string {
@@ -206,7 +228,7 @@ export class DfmModelEditorComponent implements OnDestroy {
    */
   async requestSplit(): Promise<void> {
     const source = this.control.value;
-    if (!source?.trim() || this.preview.loading)
+    if (!source?.trim() || this.splitDisabled)
       return;
 
     await this.loadPreview(source);

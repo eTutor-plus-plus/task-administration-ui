@@ -38,6 +38,14 @@
   min-width: 0;
 }
 
+.dfm-split-action {
+  display: inline-block;
+}
+
+:host ::ng-deep .dfm-split-action button:disabled {
+  pointer-events: none;
+}
+
 .dfm-preview-actions {
   display: flex;
   flex-direction: column;

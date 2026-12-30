@@ -10,7 +10,21 @@
         [control]="form.controls.solution"
         [height]="300"
         [loading]="loading"
-        (split)="splitSolution($event)"/>
+        (split)="splitSolution($event)"
+        [splitBlockedReason]="splitBlockedReason"/>
+    </div>
+
+    <div class="flex flex-wrap column-gap-4 row-gap-2 mt-3" [formGroup]="splitOptions">
+      @for (option of splitOptionNames; track option) {
+        <div
+          class="field-checkbox inline-flex mb-0"
+          [pTooltip]="('taskTypes.dfm.split.options.' + option + 'Hint') | transloco"
+          tooltipStyleClass="max-w-30rem"
+          tooltipPosition="top">
+          <p-checkbox [inputId]="'split-' + option" [formControlName]="option" [binary]="true"/>
+          <label [for]="'split-' + option">{{ ('taskTypes.dfm.split.options.' + option) | transloco }}</label>
+        </div>
+      }
     </div>
   </div>
 

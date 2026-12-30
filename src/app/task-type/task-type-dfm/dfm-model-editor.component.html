@@ -117,18 +117,22 @@
       [disabled]="loading || preview.loading || !control.value?.trim()"
       (onClick)="check()"/>
     @if (kind === 'solution') {
-      <p-button
-        icon="pi pi-sitemap"
-        severity="info"
-        [text]="true"
-        class="w-auto"
-        styleClass="dfm-editor-action"
-        [ariaLabel]="'taskTypes.dfm.fields.splitSolution' | transloco"
-        [pTooltip]="'taskTypes.dfm.fields.splitSolution' | transloco"
+      <!-- the wrapper shows the tooltip while the button is disabled -->
+      <span
+        class="dfm-split-action"
+        [pTooltip]="splitTooltip"
         tooltipPosition="left"
-        [showDelay]="500"
-        [disabled]="loading || control.disabled || preview.loading || !control.value?.trim()"
-        (onClick)="requestSplit()"/>
+        [showDelay]="500">
+        <p-button
+          icon="pi pi-sitemap"
+          severity="info"
+          [text]="true"
+          class="w-auto"
+          styleClass="dfm-editor-action"
+          [ariaLabel]="'taskTypes.dfm.fields.splitSolution' | transloco"
+          [disabled]="splitDisabled"
+          (onClick)="requestSplit()"/>
+      </span>
     }
   </div>
 </div>

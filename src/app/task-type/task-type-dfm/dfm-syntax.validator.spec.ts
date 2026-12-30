@@ -63,8 +63,22 @@ describe('isValidDfmSyntax', () => {
     expect(isValidDfmSyntax(source, {fragment: true})).toBe(true);
   });
 
-  it('should still reject an undeclared hierarchy in a fragment', () => {
-    expect(isValidDfmSyntax('dimension d { d - {shared} h; };', {fragment: true})).toBe(false);
+  it('should accept an undeclared hierarchy in a fragment only', () => {
+    const source = 'dimension d { d - {shared} h; };';
+
+    expect(isValidDfmSyntax(source)).toBe(false);
+    expect(isValidDfmSyntax(source, {fragment: true})).toBe(true);
+    expect(isValidDfmSyntax('dimension d { d - x - {shared} h; d - y - {cross} h; };', {fragment: true})).toBe(false);
+  });
+
+  it('should accept a fragment of connections only', () => {
+    const source = 'Sales - Time; Sales -[role]- Time; Sales - Shop;';
+
+    expect(isValidDfmSyntax(source, {fragment: true})).toBe(true);
+    expect(isValidDfmSyntax(source)).toBe(false);
+    for (const invalid of ['Sales - Time; Other - Shop;', 'Sales - Time; Sales - Time;',
+      'dimension Time { Time; }; Sales - Time;'])
+      expect(isValidDfmSyntax(invalid, {fragment: true})).toBe(false);
   });
 
   it('should reject a second fact in a fragment', () => {

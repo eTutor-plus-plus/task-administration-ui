@@ -519,6 +519,17 @@ describe('DfmModelEditorComponent template', () => {
     expect(split).toHaveBeenCalledWith('dimension D { D; };');
   });
 
+  it('disables the split button and explains why', () => {
+    component.kind = 'solution';
+    component.control.setValue('dimension D { D; };');
+    component.splitBlockedReason = 'Too few points';
+    fixture.detectChanges();
+
+    expect(component.splitTooltip).toBe('Too few points');
+    const button = fixture.nativeElement.querySelector('.dfm-split-action button') as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+  });
+
   it('disables the hammer for blank content', () => {
     component.control.setValue('  ');
     fixture.detectChanges();
