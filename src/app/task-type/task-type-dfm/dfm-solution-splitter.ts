@@ -9,7 +9,10 @@ export type DfmSolutionPartKind = DeclarationKind | 'solution';
  */
 export interface DfmSolutionPart {
   kind: DfmSolutionPartKind;
-  /** The declared name, or the names of the fact and the dimension of a connection; empty for the whole solution. */
+  /**
+   * The declared name, or the names of the fact and the dimension of a connection, followed by its description in
+   * parentheses if it has one; empty for the whole solution.
+   */
   name: string;
   /** A model fragment, or empty for a dimension or hierarchy with references or a connection to such a dimension. */
   subtree: string;
@@ -21,6 +24,8 @@ interface Declaration {
   name: string;
   /** The dimension of a connection. */
   dimension: string;
+  /** The description of a connection. */
+  label: string;
   /** The hierarchies referred to with {shared} or {cross}. */
   references: string[];
   text: string;
@@ -62,7 +67,7 @@ export function splitDfmSolution(source: string): DfmSolutionPart[] {
       const dimension = find('dimension', declaration.dimension);
       return {
         kind,
-        name: `${fact.name}-${dimension.name}`,
+        name: `${fact.name}-${dimension.name}${declaration.label ? ` (${declaration.label})` : ''}`,
         subtree: dimension.references.length ? '' : toSubtree(fact, dimension, declaration)
       };
     }));
@@ -91,10 +96,12 @@ function readDeclarations(source: string): Declaration[] {
 function toDeclaration(source: string, tokens: Token[]): Declaration {
   const keyword = tokens[0].value;
   const kind = keyword === 'fact' || keyword === 'dimension' || keyword === 'hierarchy' ? keyword : 'connection';
+  const bracket = tokens.findIndex(token => token.kind === '[');
   return {
     kind,
     name: tokens[kind === 'connection' ? 0 : 1].value,
     dimension: kind === 'connection' ? tokens[tokens.length - 2].value : '',
+    label: kind === 'connection' && bracket >= 0 ? tokens[bracket + 1].value : '',
     references: tokens.filter((_, index) => index >= 3
       && ['shared', 'cross'].includes(tokens[index - 2].value)
       && tokens[index - 3].kind === '{' && tokens[index - 1].kind === '}').map(token => token.value),

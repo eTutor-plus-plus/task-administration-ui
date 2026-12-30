@@ -19,7 +19,7 @@ describe('splitDfmSolution', () => {
       ['fact', 'Sales'],
       ['dimension', 'Store'], ['dimension', 'Customer'], ['dimension', 'Product'],
       ['hierarchy', 'city'], ['hierarchy', 'vat'],
-      ['connection', 'Sales-Store'], ['connection', 'Sales-Customer'], ['connection', 'Sales-Product'],
+      ['connection', 'Sales-Store'], ['connection', 'Sales-Customer (buyer)'], ['connection', 'Sales-Product'],
       ['solution', '']
     ]);
     expect(parts.map(part => part.subtree)).toEqual([
@@ -41,8 +41,8 @@ describe('splitDfmSolution', () => {
     const parts = splitDfmSolution('fact F { a; }; dimension D { D; }; F -[x]- D; F -[y]- D;');
 
     expect(parts.filter(part => part.kind === 'connection').map(part => [part.name, part.subtree])).toEqual([
-      ['F-D', 'fact F { a; };\ndimension D { D; };\nF -[x]- D;'],
-      ['F-D', 'fact F { a; };\ndimension D { D; };\nF -[y]- D;']
+      ['F-D (x)', 'fact F { a; };\ndimension D { D; };\nF -[x]- D;'],
+      ['F-D (y)', 'fact F { a; };\ndimension D { D; };\nF -[y]- D;']
     ]);
   });
 
